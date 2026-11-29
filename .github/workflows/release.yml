@@ -31,13 +31,10 @@ jobs:
       - name: Test
         run: dotnet test TaskbarFolders.sln --configuration Release --no-build
 
-      - name: Publish Manager (self-contained)
-        run: dotnet publish src/TaskbarFolders.Manager/TaskbarFolders.Manager.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output ./publish/Manager
-
-      # Not a single file: CreateProcess slows down with executable size (~3.2 ms per MB),
-      # which cost every tile click about 740 ms.
-      - name: Publish Launcher (self-contained folder)
-        run: dotnet publish src/TaskbarFolders.Launcher/TaskbarFolders.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true --output ./publish/Launcher
+      # Builds the layout the installer expects and fails if the activator grows too large.
+      - name: Publish
+        shell: pwsh
+        run: ./scripts/publish.ps1 -OutputDirectory ./publish
 
       - name: Create portable ZIP
         run: Compress-Archive -Path ./publish/* -DestinationPath ./TaskbarFolders-portable.zip

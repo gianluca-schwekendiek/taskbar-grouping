@@ -34,6 +34,21 @@ jobs:
       - name: Check formatting
         run: dotnet format TaskbarFolders.sln --verify-no-changes --verbosity diagnostic
 
+      # Tests run from bin/ and never touch the native build, the shipped folder layout or
+      # the installer script. Without these steps, a mistake in any of them would only
+      # surface in the release workflow, after the tag has been pushed.
+      - name: Publish the shipped layout
+        shell: pwsh
+        run: ./scripts/publish.ps1 -OutputDirectory ./publish
+
+      - name: Compile the installer
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc." }
+          & $iscc /Qp installer/setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC exited with $LASTEXITCODE" }
+
       # retention-days on all uploads: the account artifact-storage quota filled up and
       # every upload step failed with "Artifact storage quota has been hit" (the 90-day
       # default kept ~180 MB of bin trees per run alive for three months).

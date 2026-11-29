@@ -60,7 +60,7 @@ After the release is verified, fast-forward `main` to the released commit — ev
 Pushing the tag triggers `release.yml` on `windows-latest`:
 
 1. Restore, build in Release, run the tests. A failing test stops the release.
-2. Publish each executable **separately** into sibling folders — `./publish/Manager` and `./publish/Launcher` — self-contained and `win-x64`. The Manager is a single file. The Launcher is deliberately a folder, because process creation slows down with executable size; see the [developer guide](developer-guide.md#building-and-publishing).
+2. Run `scripts/publish.ps1`, which builds the shipped layout described in the [developer guide](developer-guide.md#building-and-publishing). It fails if the layout is incomplete or the activator is too large. CI runs the same script and compiles the installer on every push and pull request, so errors in either show up before the release.
 3. Zip `./publish/*` into `TaskbarFolders-portable.zip`.
 4. Build the installer with the Inno Setup compiler pre-installed on the runner. The step fails loudly if `ISCC.exe` is not where it expects — a runner image change is the likely cause.
 5. Lift the matching `## [X.Y.Z]` section out of `CHANGELOG.md` and use it as the release body, with a link back to the full changelog. If no such section exists the step warns and falls back to GitHub's generated notes — which on this repository produce nothing but a compare link, because releases are cut from direct pushes rather than pull requests.
@@ -75,7 +75,7 @@ The job needs `contents: write`; that is already configured.
 | `TaskbarFolders-portable.zip` | ≈ 167 MB (166,691,561 bytes) |
 | `TaskbarFolders-Setup.exe` | ≈ 112 MB (112,208,154 bytes) |
 
-Both executables are self-contained and ReadyToRun-compiled, so each carries its own copy of an ahead-of-time compiled .NET runtime. That is where the size goes. Expect roughly this scale for any release; a sudden drop usually means a publish step silently produced a framework-dependent build.
+Both executables are self-contained and ReadyToRun-compiled, so each carries its own copy of an ahead-of-time compiled .NET runtime. That is where the size goes. Expect roughly this scale for any release; a sudden drop in either asset usually means a publish step silently produced a framework-dependent build.
 
 ## After tagging, before announcing
 
@@ -86,6 +86,10 @@ The tag and the assets exist before anyone has confirmed they work. **Install th
 - [ ] Create a group, add two or three apps, confirm the composite icon appears.
 - [ ] Pin the group and confirm the tile shows up.
 - [ ] Click the tile, confirm the popup opens next to it, and launch something from it.
+- [ ] Click the tile again: the popup should appear almost immediately. Press Win+number for the tile as well, then check that clicking elsewhere closes the popup.
+- [ ] Pin a new group with **Pin to taskbar**. Check that its shortcut targets `Launcher\TaskbarFolders.Launcher.exe`, not the copy in `Host\`.
+- [ ] Sign out and back in, then check that the first click is fast too.
+- [ ] With the background launcher running, install over the previous version and then uninstall. Nothing may be left in the program folder, and the `TaskbarFoldersLauncher` Run entry must be gone.
 - [ ] Exercise whatever this release changed.
 - [ ] Open `%APPDATA%\TaskbarFolders\logs\` and read both logs.
 - [ ] Extract `TaskbarFolders-portable.zip` somewhere else and repeat the first four steps.
