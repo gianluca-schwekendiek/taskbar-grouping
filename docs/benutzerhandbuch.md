@@ -169,7 +169,6 @@ Zu erreichen über den **⚙**-Knopf oben rechts.
 |---|---|---|---|
 | Theme | System, Light, Dark | System | *System* übernimmt das Windows-Erscheinungsbild und wechselt sofort mit, wenn Sie es in Windows umstellen. |
 | Popup position | Auto, Above, Below | Auto | *Auto* wählt die zur aktuellen Taskleistenposition passende Seite. |
-| Enable popup animations | ein / aus | ein | Blendet das Aufklapp-Fenster animiert ein. |
 | Start TaskbarFolders Manager when Windows starts | ein / aus | aus | Startet den Manager bei der Anmeldung. |
 
 Änderungen werden erst mit **Save** übernommen. Schließen Sie das Fenster ohne zu speichern, verfallen sie. Solange etwas offen ist, erscheint der Hinweis *Unsaved changes*.

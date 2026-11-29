@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TaskbarFolders.Core.Icons;
@@ -49,10 +51,14 @@ public partial class App : Application
     {
         ArgumentNullException.ThrowIfNull(e);
 
+        // The popup is one small, static, layered window. Creating a Direct3D device for it
+        // costs about 100 ms per start and buys nothing. Must be set before any window exists.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+
         // Last-chance handlers so no failure can end the process without a log line.
         // AppDomain.UnhandledException covers non-dispatcher threads (process dies after
         // the handler); DispatcherUnhandledException covers UI-thread throws outside the
-        // OnStartup try below (e.g. deferred Storyboard.Begin callbacks).
+        // OnStartup try below (e.g. deferred dispatcher callbacks).
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             StartupFailureLogger.Log(
                 "Unhandled exception; process is terminating.",

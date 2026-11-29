@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Performance
+
+- **Groups open about three times faster.** Measured from process start to the first visible pixel, the median on the reference machine drops from 1264 ms to about 410 ms. Most of the old time was spent before any launcher code ran: Windows delays process creation in proportion to executable size (about 3.2 ms per MB, reproduced by appending unused bytes to a small executable), and the launcher was a 248 MB single file. It now ships as a small executable next to its DLLs. The popup also renders in software, because creating a Direct3D device cost about 100 ms for one small static window.
+
+### Removed
+
+- **The popup's open animation and its setting.** Fading in from fully transparent delayed the finished popup by roughly 160 ms. Existing `settings.json` files still load; the old `enableAnimations` value is ignored.
+
 ### Fixed
 
 - **The launcher no longer ends with an error after every successful launch.** Starting an app closed the popup, destroying the active window raised `Deactivated`, and the handler called `Close()` a second time. That threw, so every launch ended with exit code 4 and a stack trace in the log: 29 of 29 in one reviewed log set. Every dismissal path now goes through a single guarded method.

@@ -193,12 +193,10 @@ public sealed class PopupWindowSizingTests
             .Setup(h => h.ComputePlacement(It.IsAny<Size>(), It.IsAny<PopupPositionPreference>()))
             .Returns(new PopupPlacement(-32000, -32000));
 
-        // Animations off so SourceInitialized takes the SnapToEndState path instead of
-        // arming a storyboard that no dispatcher loop here would ever run.
         var window = new PopupWindow(
             viewModel,
             positionHelper.Object,
-            new AppSettings { EnableAnimations = false });
+            new AppSettings());
 
         // Shown deliberately. An ItemsControl only realises its containers inside a real
         // layout pass, and without one the tile grid measures to nothing — which is the

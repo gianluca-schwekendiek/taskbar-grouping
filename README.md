@@ -103,7 +103,6 @@ Open with the **⚙** button. Changes apply when you click **Save**; closing the
 |---|---|---|
 | Theme | System, Light, Dark | System |
 | Popup position | Auto, Above, Below | Auto |
-| Enable popup animations | on / off | on |
 | Start TaskbarFolders Manager when Windows starts | on / off | off |
 
 <p align="center">

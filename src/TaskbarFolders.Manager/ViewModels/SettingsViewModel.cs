@@ -48,9 +48,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _autoStart;
 
     [ObservableProperty]
-    private bool _enableAnimations = true;
-
-    [ObservableProperty]
     private PopupPositionPreference _popupPosition;
 
     /// <summary>Whether any property has been mutated since the last load or save.</summary>
@@ -69,7 +66,6 @@ public sealed partial class SettingsViewModel : ObservableObject
             // The registry is the source of truth for auto-start — settings.AutoStart is
             // mirrored on Save, but if the user removed the run entry by hand the registry wins.
             AutoStart = _autoStartService.IsEnabled;
-            EnableAnimations = settings.EnableAnimations;
             PopupPosition = settings.PopupPosition;
         }
         finally
@@ -86,7 +82,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             Theme = Theme,
             AutoStart = AutoStart,
-            EnableAnimations = EnableAnimations,
             PopupPosition = PopupPosition,
         };
 
@@ -104,13 +99,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         _themeService.SetPreference(Theme);
 
         HasUnsavedChanges = false;
-        _logger?.LogInformation("Settings saved. Theme={Theme} AutoStart={AutoStart} Animations={Animations} Position={Position}.",
-            Theme, AutoStart, EnableAnimations, PopupPosition);
+        _logger?.LogInformation("Settings saved. Theme={Theme} AutoStart={AutoStart} Position={Position}.",
+            Theme, AutoStart, PopupPosition);
     }
 
     partial void OnThemeChanged(ThemePreference value) => MarkDirty();
     partial void OnAutoStartChanged(bool value) => MarkDirty();
-    partial void OnEnableAnimationsChanged(bool value) => MarkDirty();
     partial void OnPopupPositionChanged(PopupPositionPreference value) => MarkDirty();
 
     private void MarkDirty()

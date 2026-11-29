@@ -49,8 +49,10 @@ dotnet publish src/TaskbarFolders.Manager/TaskbarFolders.Manager.csproj -c Relea
 ```
 
 ```powershell
-dotnet publish src/TaskbarFolders.Launcher/TaskbarFolders.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish/Launcher
+dotnet publish src/TaskbarFolders.Launcher/TaskbarFolders.Launcher.csproj -c Release -r win-x64 --self-contained true -o ./publish/Launcher
 ```
+
+**Never publish the launcher as a single file.** Windows delays process creation in proportion to the size of the executable, measured at about 3.2 ms per MB. As a 248 MB single file the launcher spent roughly 740 ms in `CreateProcess` on every click before any of its code ran; as a 150 KB executable next to its DLLs that cost is about 5 ms.
 
 Both projects also set `PublishReadyToRun`, which is why the published output is large. Do not publish both projects into one flat folder — the installer will not find them.
 

@@ -22,12 +22,6 @@ public sealed class AppSettings
     public ThemePreference Theme { get; set; } = ThemePreference.System;
 
     /// <summary>
-    /// Whether to enable popup animations.
-    /// </summary>
-    [JsonPropertyName("enableAnimations")]
-    public bool EnableAnimations { get; set; } = true;
-
-    /// <summary>
     /// Popup position preference.
     /// </summary>
     [JsonPropertyName("popupPosition")]

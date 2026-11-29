@@ -40,7 +40,6 @@ public class SettingsViewModelTests
         {
             Theme = ThemePreference.Dark,
             AutoStart = false, // store says off
-            EnableAnimations = false,
             PopupPosition = PopupPositionPreference.Above,
         };
         var sut = CreateSut(stored, autoStartEnabled: true, out _, out _, out _);
@@ -48,7 +47,6 @@ public class SettingsViewModelTests
         await sut.LoadAsync();
 
         sut.Theme.Should().Be(ThemePreference.Dark);
-        sut.EnableAnimations.Should().BeFalse();
         sut.PopupPosition.Should().Be(PopupPositionPreference.Above);
         sut.AutoStart.Should().BeTrue("the registry is the source of truth — wins over the stored AppSettings.AutoStart");
         sut.HasUnsavedChanges.Should().BeFalse();
@@ -118,7 +116,7 @@ public class SettingsViewModelTests
     {
         var sut = CreateSut(new AppSettings(), autoStartEnabled: false, out _, out _, out _);
         await sut.LoadAsync();
-        sut.EnableAnimations = false;
+        sut.PopupPosition = PopupPositionPreference.Above;
         sut.HasUnsavedChanges.Should().BeTrue();
 
         await sut.SaveCommand.ExecuteAsync(null);

@@ -39,7 +39,6 @@ One group.
 |---|---|---|
 | `AutoStart` | `bool` | `false` |
 | `Theme` | `ThemePreference` | `System` |
-| `EnableAnimations` | `bool` | `true` |
 | `PopupPosition` | `PopupPositionPreference` | `Auto` |
 
 On load the registry, not this file, is the source of truth for `AutoStart`.

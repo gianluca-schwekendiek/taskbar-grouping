@@ -114,7 +114,6 @@ Open with the **⚙** button in the top right.
 |---|---|---|---|
 | Theme | System, Light, Dark | System | *System* follows the Windows app theme and switches live when you change it. |
 | Popup position | Auto, Above, Below | Auto | *Auto* places the popup on the sensible side of the taskbar for its current edge. |
-| Enable popup animations | on / off | on | Turns the popup's open animation on or off. |
 | Start TaskbarFolders Manager when Windows starts | on / off | off | Adds or removes the per-user Run registry entry. |
 
 Settings apply when you click **Save**. Closing the dialog discards changes; an *Unsaved changes* marker appears while any are pending.
