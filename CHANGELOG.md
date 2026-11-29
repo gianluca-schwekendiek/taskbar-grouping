@@ -7,14 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0-rc1] - 2026-11-29
+
+**This is a pre-release for testing. The latest stable release is v0.4.10.**
+
+Groups now open almost immediately. A small background launcher handles the clicks. It is on by default and can be turned off in Settings. This release also makes the popup labels readable in dark mode.
+
+Tested by hand on one machine, with installers from CI: upgrading from 0.4.10, reinstalling while the background launcher runs, closing a popup by clicking outside it, Win+number, pinning a group, and dark-mode labels.
+
+Not tested yet:
+
+- the first click after signing in
+- whether a newly pinned shortcut points to the right file
+- uninstalling, including recovery from an interrupted in-use check
+- other user accounts
+- the portable ZIP
+- the release installer itself, because the tests used installers from earlier CI runs
+
+The settings screenshot still shows the removed animation setting. The README animation still shows the old dark-mode labels.
+
 ### Added
 
 - **Background launcher, on by default.** It keeps the popup code loaded between clicks and uses about 50 MB of memory when idle. During a series of clicks it can briefly grow to about 115 MB, and then releases the unused memory again. It starts at sign-in or with the first click, never runs with administrator rights, and can be turned off with **Open groups instantly** in Settings. Existing pins need no change, because tiles still start the same file.
 
 ### Performance
 
-- **Groups open almost immediately.** From process start, the popup now responds after 35 ms and is fully drawn after 69 ms. Version 0.4.10 took 1213 ms and 1424 ms. These are medians on the reference machine. They leave out the time Explorer needs to start the shortcut, and need the background launcher to be running already.
-- **The cause was the size of the executable.** Windows delays process creation in proportion to file size, by about 3.2 ms per MB. Appending unused bytes to a small executable reproduced it. The launcher was a 248 MB single file, which cost about 740 ms per click before any of its code ran. Tiles now start a 1.2 MB native activator that passes the click on. The reasoning is in [ADR-004](docs/adr/004-resident-launcher.md).
+- **Groups open almost immediately.** From process start, the popup now responds after 35 ms and is fully drawn after 69 ms. Version 0.4.10 took 1213 ms and 1424 ms. These are medians on the reference machine. They leave out the time Explorer needs to start the shortcut, and need the background launcher to be running already. They were measured before some later changes, including the one that releases unused memory, and were not repeated. In real use of a CI build of PR 45, the median time from the background launcher receiving the click to the popup being drawn was 30.5 ms over 30 clicks. That does not include the time before the click reaches it.
+- **The cause was the size of the executable.** Windows delays process creation in proportion to file size, by about 3.2 ms per MB. Appending unused bytes to a small executable reproduced it. The launcher was a 248 MB single file, which cost about 740 ms per click before any of its code ran. Tiles now start a 1.2 MB native activator that passes the click on. The reasoning is in [ADR-004](https://github.com/gianluca-schwekendiek/taskbar-grouping/blob/develop/docs/adr/004-resident-launcher.md).
 - **Clicks without the background launcher are about three times faster too.** The median time to the first pixel drops from 1264 ms to about 410 ms. The launcher now ships as a folder and draws its popup in software, which saves about 100 ms of Direct3D start-up.
 
 ### Changed
@@ -349,7 +368,8 @@ First functional release. Everything described in the README is implemented and 
 - Full documentation: README, Contributing Guide, Architecture, User Guide, Developer Guide
 - MIT License
 
-[Unreleased]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.10...HEAD
+[Unreleased]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.5.0-rc1...HEAD
+[0.5.0-rc1]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.10...v0.5.0-rc1
 [0.4.10]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.9...v0.4.10
 [0.4.9]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.7...v0.4.8

@@ -14,6 +14,8 @@ They must all agree before the tag is pushed. Nothing checks this for you.
 | `README.md` | the status line under the badges |
 | `CHANGELOG.md` | a new section for the version, dated |
 
+For a pre-release such as `0.5.0-rc1`, use the full version everywhere except in `app.manifest`, which can only contain numbers (`0.5.0.0`). The README also keeps naming the latest stable release. Start the changelog section with what has not been tested yet, because that section becomes the release page. Use absolute links there, because relative ones do not work on that page. Do not fast-forward `main` for a pre-release.
+
 `app.manifest` was stuck at `0.2.0.0` from v0.2.0 until v0.4.5 because it was not on this list. Nothing reads it for versioning, so the drift was invisible — which is exactly why it needs to stay on the list.
 
 ## Before tagging
