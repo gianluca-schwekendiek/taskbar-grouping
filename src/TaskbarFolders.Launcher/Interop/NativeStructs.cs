@@ -34,6 +34,14 @@ internal struct APPBARDATA
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct COPYDATASTRUCT
+{
+    public IntPtr dwData;
+    public int cbData;
+    public IntPtr lpData;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal struct MONITORINFO
 {
     public int cbSize;

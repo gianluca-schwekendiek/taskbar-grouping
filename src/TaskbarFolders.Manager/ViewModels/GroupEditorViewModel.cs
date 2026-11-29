@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,6 +37,7 @@ public sealed partial class GroupEditorViewModel : ObservableObject, IDisposable
     private readonly IAppDataPathProvider _paths;
     private readonly IUserConfirmation _userConfirmation;
     private readonly IPinToTaskbarService _pinService;
+    private readonly IFileRevealer _fileRevealer;
     private readonly ILogger<GroupEditorViewModel>? _logger;
 
     private GroupListItemViewModel? _boundItem;
@@ -55,6 +55,7 @@ public sealed partial class GroupEditorViewModel : ObservableObject, IDisposable
         IAppDataPathProvider paths,
         IUserConfirmation userConfirmation,
         IPinToTaskbarService pinService,
+        IFileRevealer fileRevealer,
         ILogger<GroupEditorViewModel>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(extractor);
@@ -65,6 +66,7 @@ public sealed partial class GroupEditorViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(userConfirmation);
         ArgumentNullException.ThrowIfNull(pinService);
+        ArgumentNullException.ThrowIfNull(fileRevealer);
 
         _extractor = extractor;
         _composer = composer;
@@ -74,6 +76,7 @@ public sealed partial class GroupEditorViewModel : ObservableObject, IDisposable
         _paths = paths;
         _userConfirmation = userConfirmation;
         _pinService = pinService;
+        _fileRevealer = fileRevealer;
         _logger = logger;
     }
 
@@ -339,12 +342,7 @@ public sealed partial class GroupEditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        using var process = Process.Start(new ProcessStartInfo
-        {
-            FileName = "explorer.exe",
-            Arguments = $"/select,\"{fullShortcutPath}\"",
-            UseShellExecute = true,
-        });
+        _fileRevealer.Reveal(fullShortcutPath);
     }
 
     private void OnAppsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) =>

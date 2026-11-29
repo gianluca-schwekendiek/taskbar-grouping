@@ -1,8 +1,5 @@
 ﻿using System;
-using System.Globalization;
-using System.IO;
-using System.Text;
-using TaskbarFolders.Shared.Configuration;
+using TaskbarFolders.Shared.Logging;
 
 namespace TaskbarFolders.Launcher.Services;
 
@@ -29,46 +26,6 @@ internal static class StartupFailureLogger
     /// <param name="exception">Original failure, if any; logged with full stack.</param>
     internal static void Log(string message, Exception? exception = null)
     {
-        try
-        {
-            var directory = new AppDataPathProvider().LogsDirectory;
-            Directory.CreateDirectory(directory);
-
-            var builder = new StringBuilder();
-            builder.Append(DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-            builder.Append(" [Error] ");
-            builder.Append(typeof(App).FullName);
-            builder.Append(": ");
-            builder.Append(message);
-            if (exception is not null)
-            {
-                builder.AppendLine();
-                builder.Append(exception);
-            }
-            builder.AppendLine();
-
-            var today = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var file = Path.Combine(directory, $"launcher-{today}.log");
-
-            // The DI FileLogger (and other launcher instances) append to the same daily
-            // file with FileShare.Read — a concurrent write throws a sharing violation.
-            // This is the last-chance path, so retry briefly instead of losing the line.
-            for (var attempt = 0; ; attempt++)
-            {
-                try
-                {
-                    File.AppendAllText(file, builder.ToString());
-                    return;
-                }
-                catch (IOException) when (attempt < 3)
-                {
-                    System.Threading.Thread.Sleep(10);
-                }
-            }
-        }
-        catch (Exception)
-        {
-            // Swallow by design — see method summary.
-        }
+        LauncherFailureLog.Write(typeof(App).FullName!, message, exception);
     }
 }

@@ -169,8 +169,10 @@ Zu erreichen über den **⚙**-Knopf oben rechts.
 |---|---|---|---|
 | Theme | System, Light, Dark | System | *System* übernimmt das Windows-Erscheinungsbild und wechselt sofort mit, wenn Sie es in Windows umstellen. |
 | Popup position | Auto, Above, Below | Auto | *Auto* wählt die zur aktuellen Taskleistenposition passende Seite. |
-| Enable popup animations | ein / aus | ein | Blendet das Aufklapp-Fenster animiert ein. |
+| Open groups instantly (keeps a small process running) | ein / aus | ein | Lässt einen kleinen Hintergrundprozess laufen, damit sich Gruppen fast sofort öffnen. Er belegt im Leerlauf etwa 50 MB Arbeitsspeicher, beim Öffnen von Gruppen kurzzeitig mehr, und startet bei der Anmeldung oder mit dem ersten Klick. Ist die Option aus, wird er bei jedem Klick neu gestartet, und das dauert spürbar länger. |
 | Start TaskbarFolders Manager when Windows starts | ein / aus | aus | Startet den Manager bei der Anmeldung. |
+
+Beide Optionen, die bei der Anmeldung etwas starten, legen dafür nur Einträge für Ihr eigenes Benutzerkonto an. TaskbarFolders startet nichts mit Administratorrechten.
 
 Änderungen werden erst mit **Save** übernommen. Schließen Sie das Fenster ohne zu speichern, verfallen sie. Solange etwas offen ist, erscheint der Hinweis *Unsaved changes*.
 
@@ -204,6 +206,9 @@ Der erste Blick geht in die Protokolldateien unter `%APPDATA%\TaskbarFolders\log
 | Symptom | Zu prüfen |
 |---|---|
 | Klick auf die Kachel bewirkt nichts | Heutige `launcher-*.log` öffnen. Beendet sich das Programm mit Code 1, fehlt der Verknüpfung ihre Kennung — Gruppe im Manager erneut anheften. Code 3 bedeutet einen Fehler beim Start, die Ursache steht darunter. |
+| Gruppen öffnen sich langsam | In den Einstellungen **Open groups instantly** einschalten und speichern. Nur der erste Klick darf länger dauern, wenn der Hintergrundprozess noch nicht läuft. |
+| Das Fenster wirkt nach einer geänderten Anzeigeskalierung unscharf | **Open groups instantly** ausschalten und speichern, dann wieder einschalten und speichern. Ab- und wieder anmelden hilft auch. |
+| Das Setup meldet, TaskbarFolders werde noch verwendet | Geöffnete Gruppen und Dialoge zum Anheften schließen, andere Benutzer abmelden und es erneut versuchen. Bis dahin ändert das Setup nichts. |
 | Anheften meldet, es sei nicht verfügbar | Ihre Windows-Edition oder Ihre Firmenrichtlinie verbietet es. Über **Show shortcut…** von Hand anheften. |
 | Anheften scheint zu klappen, es erscheint aber keine Kachel | Manager schließen und neu öffnen — er repariert dabei die Startmenü-Einträge — und erneut anheften. |
 | Kein Symbol und keine Verknüpfung nach dem Hinzufügen | Die Gruppe ist leer, oder von keinem Programm ließ sich ein Symbol lesen. Bei der portablen Fassung prüfen, ob `Manager` und `Launcher` noch nebeneinander liegen. |
@@ -225,9 +230,9 @@ Keine Fehler, sondern bewusste oder noch offene Grenzen:
 
 ## Deinstallieren
 
-**Installierte Fassung:** *Einstellungen → Apps → Installierte Apps → TaskbarFolders → Deinstallieren*. Das entfernt das Programm und den Autostart-Eintrag.
+**Installierte Fassung:** *Einstellungen → Apps → Installierte Apps → TaskbarFolders → Deinstallieren*. Das beendet den Hintergrundprozess und entfernt das Programm samt seinen Autostart-Einträgen.
 
-**Portable Fassung:** Den entpackten Ordner löschen.
+**Portable Fassung:** In den Einstellungen **Open groups instantly** ausschalten und speichern. Das beendet den Hintergrundprozess und entfernt seinen Autostart-Eintrag. Danach den Manager schließen und den Ordner löschen. Vor dem Aktualisieren oder Verschieben den Manager schließen und im Ordner `Launcher\TaskbarFolders.Launcher.exe --stop-host` ausführen.
 
 Ihre Gruppen bleiben in beiden Fällen erhalten. Wenn Sie wirklich alles entfernen möchten:
 

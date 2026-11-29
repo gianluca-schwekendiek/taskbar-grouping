@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using TaskbarFolders.Core.Interop;
+using TaskbarFolders.Shared.Activation;
 
 namespace TaskbarFolders.Core.Shortcuts;
 

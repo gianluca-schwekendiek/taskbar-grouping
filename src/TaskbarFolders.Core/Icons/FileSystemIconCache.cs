@@ -26,6 +26,7 @@ public sealed class FileSystemIconCache : IIconCache
     /// <summary>Cache sub-folder name beneath <see cref="IAppDataPathProvider.IconsDirectory"/>.</summary>
     public const string CacheFolderName = "cache";
 
+    private readonly object _writeLock = new();
     private readonly string _cacheDir;
     private readonly ILogger<FileSystemIconCache>? _logger;
 
@@ -120,20 +121,26 @@ public sealed class FileSystemIconCache : IIconCache
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(icon));
 
-        try
+        // Icons are stored from several threads, and two of them can belong to the same file.
+        // Both would use the same temporary file.
+        lock (_writeLock)
         {
-            using (var stream = File.Create(temp))
+            try
             {
-                encoder.Save(stream);
-            }
+                using (var stream = File.Create(temp))
+                {
+                    encoder.Save(stream);
+                }
 
-            File.Move(temp, target, overwrite: true);
-        }
-        catch (IOException ex)
-        {
-            // A failed cache write must not break the calling extraction flow.
-            _logger?.LogWarning(ex, "Failed to write cache entry for {Source} size {Size}", sourcePath, size);
-            TryDelete(temp);
+                File.Move(temp, target, overwrite: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A failed cache write must not break the calling extraction flow. Replacing a
+                // file another process has open can also be reported as denied access.
+                _logger?.LogWarning(ex, "Failed to write cache entry for {Source} size {Size}", sourcePath, size);
+                TryDelete(temp);
+            }
         }
     }
 
@@ -187,7 +194,7 @@ public sealed class FileSystemIconCache : IIconCache
                 File.Delete(path);
             }
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger?.LogDebug(ex, "Could not delete {Path}", path);
         }

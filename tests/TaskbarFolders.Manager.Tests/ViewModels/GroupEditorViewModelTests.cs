@@ -38,7 +38,7 @@ public class GroupEditorViewModelTests
                     Mock<IIconCache> cache,
                     Mock<IGroupConfigStore> store) CreateSut()
     {
-        var (sut, extractor, composer, cache, store, _, _, _, _) = CreateSutWithCollaborators();
+        var (sut, extractor, composer, cache, store, _, _, _, _, _) = CreateSutWithCollaborators();
         return (sut, extractor, composer, cache, store);
     }
 
@@ -50,7 +50,8 @@ public class GroupEditorViewModelTests
                     Mock<IGroupSyncService> syncService,
                     Mock<IAppDataPathProvider> paths,
                     Mock<IUserConfirmation> userConfirmation,
-                    Mock<IPinToTaskbarService> pinService) CreateSutWithCollaborators()
+                    Mock<IPinToTaskbarService> pinService,
+                    Mock<IFileRevealer> fileRevealer) CreateSutWithCollaborators()
     {
         var extractor = new Mock<IIconExtractor>();
         extractor.Setup(e => e.ExtractIcon(It.IsAny<string>(), It.IsAny<int>())).Returns(StubIcon());
@@ -74,6 +75,9 @@ public class GroupEditorViewModelTests
         var pinService = new Mock<IPinToTaskbarService>();
         pinService.Setup(p => p.PinAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(PinResult.Success);
 
+        // Never the real one: it opens an Explorer window for every call.
+        var fileRevealer = new Mock<IFileRevealer>();
+
         var sut = new GroupEditorViewModel(
             extractor.Object,
             composer.Object,
@@ -82,8 +86,9 @@ public class GroupEditorViewModelTests
             syncService.Object,
             paths.Object,
             userConfirmation.Object,
-            pinService.Object);
-        return (sut, extractor, composer, cache, store, syncService, paths, userConfirmation, pinService);
+            pinService.Object,
+            fileRevealer.Object);
+        return (sut, extractor, composer, cache, store, syncService, paths, userConfirmation, pinService, fileRevealer);
     }
 
     [Fact]
@@ -250,7 +255,7 @@ public class GroupEditorViewModelTests
 
         try
         {
-            var (sut, _, _, _, _, syncService, paths, userConfirmation, pinService) = CreateSutWithCollaborators();
+            var (sut, _, _, _, _, syncService, paths, userConfirmation, pinService, _) = CreateSutWithCollaborators();
             paths.Setup(p => p.GetGroupShortcutFile("g")).Returns(shortcutPath);
             paths.Setup(p => p.ShortcutsDirectory).Returns(shortcutsDir);
             syncService
@@ -290,7 +295,7 @@ public class GroupEditorViewModelTests
 
         try
         {
-            var (sut, _, _, _, _, syncService, paths, userConfirmation, pinService) = CreateSutWithCollaborators();
+            var (sut, _, _, _, _, syncService, paths, userConfirmation, pinService, _) = CreateSutWithCollaborators();
             paths.Setup(p => p.GetGroupShortcutFile("g")).Returns(shortcutPath);
             paths.Setup(p => p.ShortcutsDirectory).Returns(shortcutsDir);
             // Default sync mock returns Task.CompletedTask without touching the filesystem.
@@ -314,7 +319,7 @@ public class GroupEditorViewModelTests
     [Fact]
     public async Task PinToTaskbar_NoOp_WhenNothingBound()
     {
-        var (sut, _, _, _, _, syncService, _, userConfirmation, pinService) = CreateSutWithCollaborators();
+        var (sut, _, _, _, _, syncService, _, userConfirmation, pinService, _) = CreateSutWithCollaborators();
 
         await sut.PinToTaskbarCommand.ExecuteAsync(null);
 
@@ -336,7 +341,7 @@ public class GroupEditorViewModelTests
 
         try
         {
-            var (sut, _, _, _, _, _, paths, userConfirmation, pinService) = CreateSutWithCollaborators();
+            var (sut, _, _, _, _, _, paths, userConfirmation, pinService, _) = CreateSutWithCollaborators();
             paths.Setup(p => p.GetGroupShortcutFile("g")).Returns(shortcutPath);
             paths.Setup(p => p.ShortcutsDirectory).Returns(shortcutsDir);
             pinService.Setup(p => p.PinAsync("g", It.IsAny<CancellationToken>())).ReturnsAsync(PinResult.UserDenied);
@@ -369,7 +374,7 @@ public class GroupEditorViewModelTests
 
         try
         {
-            var (sut, _, _, _, _, _, paths, userConfirmation, pinService) = CreateSutWithCollaborators();
+            var (sut, _, _, _, _, _, paths, userConfirmation, pinService, fileRevealer) = CreateSutWithCollaborators();
             paths.Setup(p => p.GetGroupShortcutFile("g")).Returns(shortcutPath);
             paths.Setup(p => p.ShortcutsDirectory).Returns(shortcutsDir);
             pinService.Setup(p => p.PinAsync("g", It.IsAny<CancellationToken>())).ReturnsAsync(PinResult.Error);
@@ -380,6 +385,7 @@ public class GroupEditorViewModelTests
             await act.Should().NotThrowAsync();
 
             userConfirmation.Verify(u => u.Notify("Pin failed", It.IsAny<string>()), Times.Once);
+            fileRevealer.Verify(r => r.Reveal(shortcutPath), Times.Once);
         }
         finally
         {
@@ -403,7 +409,7 @@ public class GroupEditorViewModelTests
 
         try
         {
-            var (sut, _, _, _, _, _, paths, userConfirmation, pinService) = CreateSutWithCollaborators();
+            var (sut, _, _, _, _, _, paths, userConfirmation, pinService, fileRevealer) = CreateSutWithCollaborators();
             paths.Setup(p => p.GetGroupShortcutFile("g")).Returns(shortcutPath);
             paths.Setup(p => p.ShortcutsDirectory).Returns(shortcutsDir);
             pinService.Setup(p => p.PinAsync("g", It.IsAny<CancellationToken>())).ReturnsAsync(PinResult.NotVerified);
@@ -414,6 +420,7 @@ public class GroupEditorViewModelTests
             await act.Should().NotThrowAsync();
 
             userConfirmation.Verify(u => u.Notify("Pin not confirmed", It.IsAny<string>()), Times.Once);
+            fileRevealer.Verify(r => r.Reveal(shortcutPath), Times.Once);
         }
         finally
         {
@@ -437,20 +444,18 @@ public class GroupEditorViewModelTests
 
         try
         {
-            var (sut, _, _, _, _, _, paths, userConfirmation, pinService) = CreateSutWithCollaborators();
+            var (sut, _, _, _, _, _, paths, userConfirmation, pinService, fileRevealer) = CreateSutWithCollaborators();
             paths.Setup(p => p.GetGroupShortcutFile("g")).Returns(shortcutPath);
             paths.Setup(p => p.ShortcutsDirectory).Returns(shortcutsDir);
             pinService.Setup(p => p.PinAsync("g", It.IsAny<CancellationToken>())).ReturnsAsync(PinResult.Unsupported);
 
             sut.Bind(new GroupListItemViewModel(new GroupConfig { Id = "g", GroupName = "g" }));
 
-            // The Explorer fallback is best-effort: Process.Start("explorer.exe", ...) is
-            // wrapped in `using var process = Process.Start(...)` which can return null on
-            // failure but never throws. Test only the Notify contract here.
             var act = async () => await sut.PinToTaskbarCommand.ExecuteAsync(null);
             await act.Should().NotThrowAsync();
 
             userConfirmation.Verify(u => u.Notify("Pin not available", It.IsAny<string>()), Times.Once);
+            fileRevealer.Verify(r => r.Reveal(shortcutPath), Times.Once);
         }
         finally
         {

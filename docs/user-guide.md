@@ -114,8 +114,10 @@ Open with the **⚙** button in the top right.
 |---|---|---|---|
 | Theme | System, Light, Dark | System | *System* follows the Windows app theme and switches live when you change it. |
 | Popup position | Auto, Above, Below | Auto | *Auto* places the popup on the sensible side of the taskbar for its current edge. |
-| Enable popup animations | on / off | on | Turns the popup's open animation on or off. |
+| Open groups instantly (keeps a small process running) | on / off | on | Keeps the launcher running in the background, so groups appear almost immediately. It uses about 50 MB of memory when idle, and briefly more while you open groups. It starts when you sign in, or with your first click. When off, every click starts the launcher again, which takes noticeably longer. |
 | Start TaskbarFolders Manager when Windows starts | on / off | off | Adds or removes the per-user Run registry entry. |
+
+Both options that start something at sign-in use per-user Run registry entries. TaskbarFolders starts nothing with administrator rights.
 
 Settings apply when you click **Save**. Closing the dialog discards changes; an *Unsaved changes* marker appears while any are pending.
 
@@ -146,9 +148,9 @@ The file name is what identifies a group. Renaming `groups\abc.json` renames the
 
 ## Uninstalling
 
-**Installer:** *Settings → Apps → Installed apps → TaskbarFolders → Uninstall*, or *Add or Remove Programs*. This removes the program and the autostart entry.
+**Installer:** *Settings → Apps → Installed apps → TaskbarFolders → Uninstall*, or *Add or Remove Programs*. This stops the background launcher and removes the program and its autostart entries.
 
-**Portable:** delete the extracted folder.
+**Portable:** turn off **Open groups instantly** in Settings and save. This stops the background launcher and removes its sign-in entry. Close the Manager, then delete the folder. Before updating or moving a portable copy, close the Manager and run `Launcher\TaskbarFolders.Launcher.exe --stop-host` in its folder.
 
 Neither removes your groups. To clear everything:
 

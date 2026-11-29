@@ -34,6 +34,21 @@ jobs:
       - name: Check formatting
         run: dotnet format TaskbarFolders.sln --verify-no-changes --verbosity diagnostic
 
+      # Tests run from bin/ and never touch the native build, the shipped folder layout or
+      # the installer script. Without these steps, a mistake in any of them would only
+      # surface in the release workflow, after the tag has been pushed.
+      - name: Publish the shipped layout
+        shell: pwsh
+        run: ./scripts/publish.ps1 -OutputDirectory ./publish
+
+      - name: Compile the installer
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc." }
+          & $iscc /Qp installer/setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC exited with $LASTEXITCODE" }
+
       # retention-days on all uploads: the account artifact-storage quota filled up and
       # every upload step failed with "Artifact storage quota has been hit" (the 90-day
       # default kept ~180 MB of bin trees per run alive for three months).
@@ -108,4 +123,20 @@ jobs:
           path: |
             src/TaskbarFolders.Manager/bin/Release/
             src/TaskbarFolders.Launcher/bin/Release/
+          retention-days: 3
+
+      # For testing a real installation before merging. Only for pull requests from this
+      # repository, because each copy takes up more than 100 MB of artifact storage. The
+      # installer is already compressed, so compressing it again would only take time.
+      - name: Upload installer for testing
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository
+          && github.actor != 'dependabot[bot]'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-for-testing
+          path: installer/Output/TaskbarFolders-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
           retention-days: 3

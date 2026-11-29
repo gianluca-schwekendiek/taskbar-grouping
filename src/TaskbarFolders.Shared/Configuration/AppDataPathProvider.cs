@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text.RegularExpressions;
 
@@ -135,6 +136,15 @@ public sealed partial class AppDataPathProvider : IAppDataPathProvider
         ArgumentException.ThrowIfNullOrWhiteSpace(sanitizedFileName);
         return Path.Combine(StartMenuDirectory, $"{sanitizedFileName}.lnk");
     }
+
+    /// <summary>
+    /// Returns whether <paramref name="groupId"/> is safe to use in paths and AppUserModelIDs.
+    /// Use it for ids from outside the process, such as window messages, where an exception
+    /// would be the wrong response.
+    /// </summary>
+    /// <param name="groupId">Candidate group id.</param>
+    public static bool IsValidGroupId([NotNullWhen(true)] string? groupId) =>
+        groupId is not null && GroupIdPattern().IsMatch(groupId);
 
     private static void ValidateGroupId(string groupId)
     {

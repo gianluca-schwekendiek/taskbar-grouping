@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace TaskbarFolders.Core.Shortcuts;
+namespace TaskbarFolders.Shared.Activation;
 
 /// <summary>
 /// Single source of truth for the AppUserModelID format used by both the shortcut writer

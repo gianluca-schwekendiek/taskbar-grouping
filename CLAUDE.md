@@ -14,14 +14,15 @@ dotnet format --verify-no-changes      # CI enforces — run before commit
 
 ## Architecture
 
-Four-project solution. Dependencies flow Manager/Launcher → Core → Shared.
+Five-project solution. Dependencies flow Manager/Launcher → Core → Shared, and Activator → Shared only.
 
 | Project | Purpose | Constraint |
 |---|---|---|
 | `TaskbarFolders.Shared` | Models, JSON persistence, file logging | **No Windows-only APIs** — keep portable |
 | `TaskbarFolders.Core` | Icon engine, Win32 P/Invoke, shortcut generation | `[SupportedOSPlatform("windows")]` |
 | `TaskbarFolders.Manager` | WPF group-CRUD app | DI via `ManagerServiceCollectionExtensions` |
-| `TaskbarFolders.Launcher` | Per-group popup (short-lived per click) | DI via `LauncherServiceCollectionExtensions` |
+| `TaskbarFolders.Launcher` | Popups, one-shot or resident (`--resident`) | DI via `LauncherServiceCollectionExtensions`; nothing per-click in the container |
+| `TaskbarFolders.Activator` | Native exe every tile starts; hands the click to the resident launcher | Native AOT. **No WPF, Core or reflection-based JSON**; max. 5 MB |
 
 ## Project Conventions
 
@@ -67,6 +68,12 @@ New persistence code must follow this.
 **Size the popup by measuring, not by counting rows** — the error strip docks `Bottom` in a fill-last `DockPanel`, so any height derived from tile rows alone gets eaten from the tiles. `PopupWindow.ApplySizeAndPlacement` measures `ChromeRoot` and clamps its `DesiredSize`. Also note `FrameworkElement.DesiredSize` **includes** `Margin` — adding it again double-counts, which is how the same PR ended up 8 DIP too tall.
 
 **WPF-driven tests are allowed but must say why** — the suite is otherwise headless; `ControlStyleTests` and `PopupWindowSizingTests` marshal onto an STA thread deliberately, because the behaviour under test is WPF's own. A test that shows a window **must** set `ShowActivated = false`: otherwise `Deactivated` arrives during teardown, `OnDeactivated` calls `Close()` on a closing window, and the exception escapes a `WndProc` and kills the whole test host instead of failing one test.
+
+**The executable a tile starts must stay small** — `CreateProcess` slows down with file size, about 3.2 ms per MB. As a 248 MB single file the launcher lost about 740 ms per click before any of its code ran, and its own timing log could not show all of it. Never publish the launcher as a single file. `scripts/publish.ps1` enforces the limit. Measure start-up from outside the process. See ADR-004.
+
+**The resident launcher serves many clicks** — create group, settings, theme, cursor position, view model and window per click in `PopupPresenter`, never as singletons. Only queue work inside a window message, because the activator is blocked until the handler returns. Never block the UI thread, because that blocks every tile. This includes file access to an app's path, which can be on an unreachable network drive. Catch and log failures in request handlers, because nothing awaits them. Never host while elevated. Only the activator passes `--resident`, so development runs cannot lock `bin/`. In scripts, `Start-Process -Wait` also waits for the processes the activator starts and never returns while the host runs. Always end a test run with `--stop-host`.
+
+**Tests never start real processes or windows** — anything that opens Explorer, a browser or another app goes behind an interface that tests mock (`IFileRevealer`, `IProcessRunner`). Three pin tests once started a real `explorer.exe /select` for a file they deleted straight away; Explorer fell back to its default folder, so every full run left three windows on the desktop.
 
 **DPI unit contract (fixed in v0.4.3)** — everything crossing the Win32 boundary (taskbar/monitor rects, `GetCursorPos`, `ICursorAnchor`) is **device pixels**; `TaskbarPositionHelper.CalculatePlacement` converts to WPF DIPs exactly once using the target monitor's effective DPI (`GetDpiForMonitor`). Do not pre-convert values before seeding the anchor and do not feed DIP values into `CalculatePlacement`'s Win32 parameters — a double conversion reintroduces the pre-v0.4.3 placement drift at ≠100% scaling.
 
@@ -159,7 +166,8 @@ The Inno Setup installer and the portable ZIP both ship Manager and Launcher in 
 
 ```
 {app}\Manager\TaskbarFolders.Manager.exe
-{app}\Launcher\TaskbarFolders.Launcher.exe
+{app}\Launcher\TaskbarFolders.Launcher.exe         native activator, the target of every pin
+{app}\Launcher\Host\TaskbarFolders.Launcher.exe    WPF launcher, used directly only for pin mode
 ```
 
 `LauncherPathResolver` probes three layouts (`side-by-side` → `sibling folder` → `dev sln walk-up`). Any new packaging must match one of those, or the resolver gains a fourth probe. The v0.2.0 release shipped without the sibling probe and the `Show shortcut...` button was silently broken for every install — regression test in `LauncherPathResolverTests.TryResolveFrom_FindsLauncherInSiblingFolder_MatchingInstallerLayout` guards against repeating it.
@@ -192,6 +200,6 @@ This project is solo-maintained; senior-dev workflow expectations apply.
 
 ## Release
 
-Pushing a `v*` tag triggers `release.yml`: builds, publishes self-contained, builds the Inno Setup installer (ISCC is pre-installed on `windows-latest`), uploads `TaskbarFolders-portable.zip` + `TaskbarFolders-Setup.exe`. The release job needs `permissions: contents: write` (already set).
+Pushing a `v*` tag triggers `release.yml`: builds, runs `scripts/publish.ps1`, builds the Inno Setup installer (ISCC is pre-installed on `windows-latest`), uploads `TaskbarFolders-portable.zip` + `TaskbarFolders-Setup.exe`. The release job needs `permissions: contents: write` (already set).
 
 **Asset size baseline (v0.4.10, measured from the published release):** portable ZIP ≈ 167 MB (166,691,561 B), Setup.exe ≈ 112 MB (112,208,154 B) — about +145 KB each versus v0.4.9, which is the cost of `DebugType=embedded`. A collapse to a fraction of this means a publish step produced a framework-dependent build. `PublishReadyToRun=true` (Launcher + Manager) roughly doubled the size vs v0.2.1 because the entire .NET runtime is AOT-compiled into the publish. Plan estimates that assume "~10 MB R2R cost" are wildly low — count on +50-70 MB per binary.

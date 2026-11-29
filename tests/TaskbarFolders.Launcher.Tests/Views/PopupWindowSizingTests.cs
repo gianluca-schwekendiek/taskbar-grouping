@@ -111,6 +111,28 @@ public sealed class PopupWindowSizingTests
         });
     }
 
+    [Fact]
+    public void DeactivationDuringClose_DoesNotCloseTwice()
+    {
+        WithPopup(appCount: 1, columns: 3, (window, _, _) =>
+        {
+            // The window manager deactivates an active popup while it is being destroyed.
+            // Raised by hand because these tests must never activate a window for real.
+            window.OnActivated(window, EventArgs.Empty);
+            var deactivatedWhileClosing = false;
+            window.IsVisibleChanged += (_, _) =>
+            {
+                deactivatedWhileClosing = true;
+                window.OnDeactivated(window, EventArgs.Empty);
+            };
+
+            var act = window.Dismiss;
+
+            act.Should().NotThrow("a second Close() on a closing window throws and ended the launcher with exit code 4");
+            deactivatedWhileClosing.Should().BeTrue("the test must actually reach the re-entrant path");
+        });
+    }
+
     /// <summary>
     /// Builds a popup on an STA thread, shows it off-screen, runs <paramref name="body"/>
     /// against it and closes it again.
@@ -154,7 +176,7 @@ public sealed class PopupWindowSizingTests
         cache.Setup(c => c.TryGet(It.IsAny<string>(), It.IsAny<int>(), out unused)).Returns(false);
 
         var launcher = new Mock<IProcessLauncher>();
-        launcher.Setup(l => l.Launch(It.IsAny<string>(), It.IsAny<string?>())).Returns(false);
+        launcher.Setup(l => l.LaunchAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(false);
 
         var viewModel = new PopupViewModel(
             store.Object,
@@ -171,12 +193,10 @@ public sealed class PopupWindowSizingTests
             .Setup(h => h.ComputePlacement(It.IsAny<Size>(), It.IsAny<PopupPositionPreference>()))
             .Returns(new PopupPlacement(-32000, -32000));
 
-        // Animations off so SourceInitialized takes the SnapToEndState path instead of
-        // arming a storyboard that no dispatcher loop here would ever run.
         var window = new PopupWindow(
             viewModel,
             positionHelper.Object,
-            new AppSettings { EnableAnimations = false });
+            new AppSettings());
 
         // Shown deliberately. An ItemsControl only realises its containers inside a real
         // layout pass, and without one the tile grid measures to nothing — which is the
