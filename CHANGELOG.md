@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **A slow app no longer freezes the popup.** Apps now start on their own thread. With a background launcher, a UAC prompt or an unreachable network path would otherwise have blocked every tile.
-- **Setup checks for running launchers before it changes anything.** It stops your background launcher, and cancels with a clear message if another user's launcher is still using the files.
+- **Setup checks for running launchers before it changes anything.** It stops your background launcher, and cancels with a clear message if another user's launcher is still using the files. Tiles are only disabled while files are being replaced, not for as long as the Setup window is open.
+- **Unreachable network drives no longer block icons or other groups.** Icons for apps that are not on a built-in drive now load entirely in the background.
 
 ### Removed
 

@@ -232,6 +232,51 @@ public class PopupViewModelTests
     }
 
     [Fact]
+    public async Task StartIconLoad_DoesNotWaitForANetworkPath()
+    {
+        // An unreachable share can block a file lookup for a long time. On the UI thread that
+        // would freeze a resident launcher for every group.
+        var config = new GroupConfig
+        {
+            Id = "g",
+            GroupName = "g",
+            Apps = { new AppEntry { Name = "a", Path = @"\\unreachable\share\a.exe" } },
+        };
+        var (sut, _, _, cache, _) = CreateSut("g", config);
+        using var lookupStarted = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var lookupEnded = new ManualResetEventSlim();
+        var returnedFirst = false;
+        BitmapSource? none = null;
+        cache.Setup(c => c.TryGet(It.IsAny<string>(), It.IsAny<int>(), out none))
+            .Returns(() =>
+            {
+                lookupStarted.Set();
+                returnedFirst = release.Wait(TimeSpan.FromSeconds(5));
+                lookupEnded.Set();
+                return false;
+            });
+        await sut.LoadAsync();
+
+        sut.StartIconLoad();
+        lookupStarted.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+        release.Set();
+
+        lookupEnded.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
+        returnedFirst.Should().BeTrue("StartIconLoad has to return while the lookup is still waiting");
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\a.exe", false)]
+    [InlineData("//server/share/a.exe", false)]
+    [InlineData("a.exe", true)]
+    public void IsOnLocalDrive_RecognisesNetworkPaths(string path, bool expected)
+    {
+        PopupViewModel.IsOnLocalDrive(path).Should().Be(expected);
+        PopupViewModel.IsOnLocalDrive(Environment.SystemDirectory).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task LaunchAppCommand_DoesNothing_ForNullArgument()
     {
         var (sut, _, _, _, launcher) = CreateSut();

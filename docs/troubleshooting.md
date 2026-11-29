@@ -51,7 +51,7 @@ With the background launcher running, a popup should appear almost immediately. 
 
 1. In **Settings**, check that **Open groups instantly** is on, then click **Save**. That also starts the background launcher.
 2. Open today's `launcher-*.log`. A `Cold start:` line means the click had to start a new process. If every click writes one, the background launcher is not staying active. `Resident launcher started` shows when it last started.
-3. Look for lines from `TaskbarFolders.Activator`. They explain why a click could not be passed on.
+3. Look for lines from `TaskbarFolders.Activator`. They explain why a click could not be passed on. `Request ignored` means Setup was replacing files at that moment, or something tried to start the background launcher with administrator rights.
 
 The background launcher never runs with administrator rights, so a tile started with **Run as administrator** always opens the slower way. The timings in the log do not include time before Windows creates a process, such as a virus scan of the program file.
 
@@ -65,7 +65,7 @@ The background launcher keeps the scaling it started with. Turn **Open groups in
 
 ## Setup says TaskbarFolders is still in use
 
-Setup checks this before it changes anything. It closes your own background launcher but cannot close one that belongs to another signed-in user. Close any open group and any Windows pinning dialog, sign out other users, then try again.
+Setup checks this before it changes anything. It closes your own background launcher, waits a few seconds for it to finish, but cannot close one that belongs to another signed-in user. Close any open group and any Windows pinning dialog, sign out other users, then try again.
 
 For a **portable** copy, stop the background launcher before you update, move or delete its folder. Run this in the portable folder:
 

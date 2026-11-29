@@ -22,11 +22,13 @@ public sealed record HostEndpoint(string WindowTitle, string MutexName)
     public const string HostFolderName = "Host";
 
     /// <summary>
-    /// Mutex the installer holds while it copies files. Nothing may start the host while it
-    /// exists, or the host would lock the files being replaced. Must match
-    /// <c>SetupMutex</c> in <c>installer/setup.iss</c>.
+    /// Mutex the installer and uninstaller hold while they replace or remove files. Nothing
+    /// may start the host while it exists, or the host would lock those files. Must match
+    /// <c>FileUpdateMutex</c> in <c>installer/setup.iss</c>. Inno Setup's own
+    /// <c>SetupMutex</c> is not suitable: it exists as soon as the wizard opens, so a page
+    /// left open would disable every tile.
     /// </summary>
-    public const string SetupMutexName = @"Global\TaskbarFoldersSetup";
+    public const string FileUpdateMutexName = @"Global\TaskbarFoldersFileUpdate";
 
     private const string Prefix = "TaskbarFolders.LauncherHost.";
 

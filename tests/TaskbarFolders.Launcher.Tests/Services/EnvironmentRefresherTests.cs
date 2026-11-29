@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
@@ -40,22 +41,36 @@ public class EnvironmentRefresherTests
     }
 
     [Fact]
-    public void Refresh_ReadsTheRealEnvironment_AndDropsTheInstallerCompatibilityLayer()
+    public void Refresh_ReplacesOutdatedValues_AndDropsTheInstallerCompatibilityLayer()
     {
         const string layer = "__COMPAT_LAYER";
-        var original = Environment.GetEnvironmentVariable(layer);
-        Environment.SetEnvironmentVariable(layer, "RunAsInvoker");
+        const string outdated = "outdated-value-from-sign-in";
+        var original = Environment.GetEnvironmentVariables();
         try
         {
+            Environment.SetEnvironmentVariable("PATH", outdated);
+            Environment.SetEnvironmentVariable(layer, "RunAsInvoker");
+
             new EnvironmentRefresher().Refresh();
 
+            Environment.GetEnvironmentVariable("PATH").Should().NotBeNullOrEmpty().And.NotBe(outdated);
             Environment.GetEnvironmentVariable(layer).Should().BeNull();
-            Environment.GetEnvironmentVariable("SystemRoot").Should().NotBeNullOrEmpty();
-            Environment.GetEnvironmentVariable("PATH").Should().NotBeNullOrEmpty();
         }
         finally
         {
-            Environment.SetEnvironmentVariable(layer, original);
+            // Refresh changes the whole test process, so put everything back.
+            foreach (string name in Environment.GetEnvironmentVariables().Keys)
+            {
+                if (!original.Contains(name))
+                {
+                    Environment.SetEnvironmentVariable(name, null);
+                }
+            }
+
+            foreach (DictionaryEntry variable in original)
+            {
+                Environment.SetEnvironmentVariable((string)variable.Key, (string?)variable.Value);
+            }
         }
     }
 }

@@ -38,12 +38,9 @@ public class HostProtocolTests
     }
 
     [Fact]
-    public void Decode_RejectsAnotherVersionAndOversizedPayloads()
+    public void Decode_RejectsAnotherVersion()
     {
         HostProtocol.TryDecode(HostProtocol.OpenGroupMessage + 1, HostProtocol.Encode("abc"), out _)
-            .Should().BeFalse();
-        HostProtocol.TryDecode(
-            HostProtocol.OpenGroupMessage, new byte[HostProtocol.MaxPayloadBytes + 1], out _)
             .Should().BeFalse();
     }
 

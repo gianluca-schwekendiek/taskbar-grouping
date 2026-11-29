@@ -41,7 +41,7 @@ internal static class Program
             args,
             TryGetProcessAumid(),
             ProcessElevation.IsElevated,
-            HostClient.MutexExists(HostEndpoint.SetupMutexName));
+            HostClient.MutexExists(HostEndpoint.FileUpdateMutexName));
 
         var hostPath = HostEndpoint.GetHostPath(AppContext.BaseDirectory);
         var host = new HostClient(hostPath, message => LauncherFailureLog.Write(LogSource, message));
@@ -49,6 +49,9 @@ internal static class Program
         switch (plan.Action)
         {
             case ActivationAction.Ignore:
+                LauncherFailureLog.Write(
+                    LogSource,
+                    "Request ignored: Setup is replacing files, or a background launcher was requested with administrator rights.");
                 return 0;
 
             case ActivationAction.RejectMissingGroup:

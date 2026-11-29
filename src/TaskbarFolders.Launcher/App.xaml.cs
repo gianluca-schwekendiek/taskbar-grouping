@@ -234,20 +234,16 @@ public partial class App : Application
             return;
         }
 
-        if (_host is null)
-        {
-            await OpenGroupAsync(groupId, anchor, logger).ConfigureAwait(true);
-        }
-        else
-        {
-            await OpenGroupInHostAsync(groupId, anchor, logger).ConfigureAwait(true);
-        }
+        var opened = _host is null
+            ? await OpenGroupAsync(groupId, anchor, logger).ConfigureAwait(true)
+            : await OpenGroupInHostAsync(groupId, anchor, logger).ConfigureAwait(true);
 
         // Only for a process started by a click. Covers runtime start-up, which nothing else
         // here can see, but not time before Windows creates the process, such as a virus
         // scan of the executable.
-        using (var process = Process.GetCurrentProcess())
+        if (opened)
         {
+            using var process = Process.GetCurrentProcess();
             logger.LogInformation(
                 "Cold start: popup opened {ProcessAge:F0} ms after Windows created the process.",
                 (DateTime.Now - process.StartTime).TotalMilliseconds);
@@ -318,7 +314,8 @@ public partial class App : Application
         logger.LogInformation("Resident launcher started (process {ProcessId}).", Environment.ProcessId);
     }
 
-    private async Task OpenGroupAsync(string groupId, Point anchor, ILogger<App> logger)
+    /// <returns><see langword="false"/> if a newer click replaced this one.</returns>
+    private async Task<bool> OpenGroupAsync(string groupId, Point anchor, ILogger<App> logger)
     {
         logger.LogInformation("Opening group {GroupId}.", groupId);
 
@@ -340,21 +337,24 @@ public partial class App : Application
         _services!.GetServices<ILoggerProvider>()
             .OfType<FileLoggerProvider>()
             .FirstOrDefault()?.StartBackgroundPrune();
+        return popup is not null;
     }
 
     /// <summary>
     /// Opens a group without letting a failure, such as one damaged config file, end the
     /// host. Nothing awaits host requests, so an unhandled exception would go unnoticed.
     /// </summary>
-    private async Task OpenGroupInHostAsync(string groupId, Point anchor, ILogger<App> logger)
+    /// <returns><see langword="true"/> if the popup opened.</returns>
+    private async Task<bool> OpenGroupInHostAsync(string groupId, Point anchor, ILogger<App> logger)
     {
         try
         {
-            await OpenGroupAsync(groupId, anchor, logger).ConfigureAwait(true);
+            return await OpenGroupAsync(groupId, anchor, logger).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Group {GroupId} could not be opened; the resident launcher keeps running.", groupId);
+            return false;
         }
     }
 
