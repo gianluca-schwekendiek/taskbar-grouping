@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using TaskbarFolders.Shared.Configuration;
+using TaskbarFolders.Shared.Logging;
 
 namespace TaskbarFolders.Launcher.Services;
 
@@ -50,21 +51,9 @@ internal static class StartupFailureLogger
             var today = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var file = Path.Combine(directory, $"launcher-{today}.log");
 
-            // The DI FileLogger (and other launcher instances) append to the same daily
-            // file with FileShare.Read — a concurrent write throws a sharing violation.
-            // This is the last-chance path, so retry briefly instead of losing the line.
-            for (var attempt = 0; ; attempt++)
-            {
-                try
-                {
-                    File.AppendAllText(file, builder.ToString());
-                    return;
-                }
-                catch (IOException) when (attempt < 3)
-                {
-                    System.Threading.Thread.Sleep(10);
-                }
-            }
+            // Other launcher instances append to the same daily file; the appender retries
+            // a sharing violation instead of losing the line.
+            LogFileAppender.TryAppend(file, builder.ToString());
         }
         catch (Exception)
         {

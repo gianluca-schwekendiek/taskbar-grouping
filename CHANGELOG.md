@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The launcher no longer ends with an error after every successful launch.** Starting an app closed the popup, destroying the active window raised `Deactivated`, and the handler called `Close()` a second time. That threw, so every launch ended with exit code 4 and a stack trace in the log: 29 of 29 in one reviewed log set. Every dismissal path now goes through a single guarded method.
+- **Two launchers writing to the log at once no longer stop the popup from opening.** Both append to the same daily file, and the resulting sharing violation escaped the logger and ended startup with exit code 3. The logger now retries briefly and drops the line if the file stays locked. Logging no longer throws on I/O or access errors.
 - **Popup height grows with the launch-failure strip.** When a launch failed, the red error strip docked to the bottom of the popup without changing `Window.Height`, so it stole space from the fixed 96 px tiles and clipped the bottom row. Height now comes from measuring the popup chrome, clamped to `MinHeight`/`MaxHeight`, and placement is refreshed so the taller popup still clears the taskbar.
 
 ### Internal

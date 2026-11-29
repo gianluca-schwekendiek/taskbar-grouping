@@ -46,6 +46,7 @@ public partial class PopupWindow : Window
     private DispatcherTimer? _safetyTimer;
     private DispatcherTimer? _activationFallbackTimer;
     private bool _wasActivated;
+    private bool _isClosing;
 
     /// <summary>Initializes a new instance of the <see cref="PopupWindow"/> class.</summary>
     public PopupWindow(
@@ -107,7 +108,7 @@ public partial class PopupWindow : Window
             }
 
             _activationFallbackTimer?.Stop();
-            Close();
+            Dismiss();
         };
         _activationFallbackTimer.Start();
     }
@@ -188,7 +189,30 @@ public partial class PopupWindow : Window
         }
     }
 
-    private void OnActivated(object? sender, EventArgs e)
+    /// <inheritdoc/>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+
+        base.OnClosing(e);
+        _isClosing = !e.Cancel;
+    }
+
+    /// <summary>
+    /// Closes the popup unless it is already closing. Destroying an active window raises
+    /// <see cref="Window.Deactivated"/> from inside <see cref="Window.Close"/>, and a second
+    /// <c>Close()</c> there throws. Every successful launch used to end with exit code 4
+    /// because of it, so all dismissal paths must go through here.
+    /// </summary>
+    internal void Dismiss()
+    {
+        if (!_isClosing)
+        {
+            Close();
+        }
+    }
+
+    internal void OnActivated(object? sender, EventArgs e)
     {
         _wasActivated = true;
         _activationFallbackTimer?.Stop();
@@ -263,18 +287,18 @@ public partial class PopupWindow : Window
         _safetyTimer.Start();
     }
 
-    private void OnDeactivated(object? sender, EventArgs e)
+    internal void OnDeactivated(object? sender, EventArgs e)
     {
         // Only dismiss after the window has genuinely held activation once. A spurious
         // deactivation before first activation would otherwise close the popup before
         // the user ever saw it.
         if (_wasActivated)
         {
-            Close();
+            Dismiss();
         }
     }
 
-    private void OnLaunchSucceeded(object? sender, EventArgs e) => Close();
+    private void OnLaunchSucceeded(object? sender, EventArgs e) => Dismiss();
 
     private void OnClosed(object? sender, EventArgs e)
     {

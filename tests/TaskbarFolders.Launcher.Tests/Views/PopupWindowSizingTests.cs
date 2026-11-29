@@ -111,6 +111,28 @@ public sealed class PopupWindowSizingTests
         });
     }
 
+    [Fact]
+    public void DeactivationDuringClose_DoesNotCloseTwice()
+    {
+        WithPopup(appCount: 1, columns: 3, (window, _, _) =>
+        {
+            // The window manager deactivates an active popup while it is being destroyed.
+            // Raised by hand because these tests must never activate a window for real.
+            window.OnActivated(window, EventArgs.Empty);
+            var deactivatedWhileClosing = false;
+            window.IsVisibleChanged += (_, _) =>
+            {
+                deactivatedWhileClosing = true;
+                window.OnDeactivated(window, EventArgs.Empty);
+            };
+
+            var act = window.Dismiss;
+
+            act.Should().NotThrow("a second Close() on a closing window throws and ended the launcher with exit code 4");
+            deactivatedWhileClosing.Should().BeTrue("the test must actually reach the re-entrant path");
+        });
+    }
+
     /// <summary>
     /// Builds a popup on an STA thread, shows it off-screen, runs <paramref name="body"/>
     /// against it and closes it again.

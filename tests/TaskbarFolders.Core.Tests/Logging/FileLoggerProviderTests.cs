@@ -107,6 +107,27 @@ public sealed class FileLoggerProviderTests : IDisposable
     }
 
     [Fact]
+    public void Logger_DoesNotThrow_WhenAnotherProcessHoldsTheFile()
+    {
+        // Two launchers started by a double click share one daily file. The collision used
+        // to escape the logger and end the process before its popup opened.
+        using var provider = new FileLoggerProvider(Options(_tempDir, "locked"));
+        var logger = provider.CreateLogger("cat");
+        var today = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var file = Path.Combine(_tempDir, $"locked-{today}.log");
+
+        using (new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            var act = () => logger.LogInformation("dropped");
+
+            act.Should().NotThrow("losing a log line must never cost the user their popup");
+        }
+
+        logger.LogInformation("kept");
+        File.ReadAllText(file).Should().Contain("kept");
+    }
+
+    [Fact]
     public void Ctor_DoesNotPrune_LeavesStaleFilesForBackgroundSweep()
     {
         // v0.4 contract: ctor must NOT touch existing log files. Pruning is deferred to
