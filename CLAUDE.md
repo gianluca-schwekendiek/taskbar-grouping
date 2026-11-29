@@ -68,6 +68,8 @@ New persistence code must follow this.
 
 **WPF-driven tests are allowed but must say why** — the suite is otherwise headless; `ControlStyleTests` and `PopupWindowSizingTests` marshal onto an STA thread deliberately, because the behaviour under test is WPF's own. A test that shows a window **must** set `ShowActivated = false`: otherwise `Deactivated` arrives during teardown, `OnDeactivated` calls `Close()` on a closing window, and the exception escapes a `WndProc` and kills the whole test host instead of failing one test.
 
+**Tests never start real processes or windows** — anything that opens Explorer, a browser or another app goes behind an interface that tests mock (`IFileRevealer`, `IProcessRunner`). Three pin tests once started a real `explorer.exe /select` for a file they deleted straight away; Explorer fell back to its default folder, so every full run left three windows on the desktop.
+
 **DPI unit contract (fixed in v0.4.3)** — everything crossing the Win32 boundary (taskbar/monitor rects, `GetCursorPos`, `ICursorAnchor`) is **device pixels**; `TaskbarPositionHelper.CalculatePlacement` converts to WPF DIPs exactly once using the target monitor's effective DPI (`GetDpiForMonitor`). Do not pre-convert values before seeding the anchor and do not feed DIP values into `CalculatePlacement`'s Win32 parameters — a double conversion reintroduces the pre-v0.4.3 placement drift at ≠100% scaling.
 
 ## Analyzer Suppressions (rationale)

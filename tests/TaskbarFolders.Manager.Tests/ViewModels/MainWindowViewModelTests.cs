@@ -38,7 +38,8 @@ public class MainWindowViewModelTests
             Mock.Of<IGroupSyncService>(),
             Mock.Of<IAppDataPathProvider>(),
             Mock.Of<IUserConfirmation>(),
-            Mock.Of<IPinToTaskbarService>());
+            Mock.Of<IPinToTaskbarService>(),
+            Mock.Of<IFileRevealer>());
     }
 
     private static MainWindowViewModel CreateSut(Mock<IGroupConfigStore> store) =>

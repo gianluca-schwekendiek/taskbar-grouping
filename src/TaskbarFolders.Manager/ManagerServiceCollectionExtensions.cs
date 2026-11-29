@@ -47,6 +47,7 @@ public static class ManagerServiceCollectionExtensions
         services.AddSingleton<IGroupSyncService, GroupSyncService>();
         services.AddSingleton<IUserConfirmation, MessageBoxUserConfirmation>();
         services.AddSingleton<IProcessRunner, ProcessRunner>();
+        services.AddSingleton<IFileRevealer, ExplorerFileRevealer>();
         services.AddSingleton<IPinToTaskbarService, LauncherProcessPinService>();
 
         // View models — MainWindow is itself a singleton conceptually (one main window per

@@ -204,6 +204,10 @@ string? TryResolve();
 
 Probes side-by-side, sibling-folder and development layouts in that order, logging every probed path when none match.
 
+#### [`IFileRevealer`](../src/TaskbarFolders.Manager/Services/IFileRevealer.cs)
+
+`Reveal(string filePath)` opens the containing folder with the file selected. The default implementation, `ExplorerFileRevealer`, starts Windows Explorer. Tests must mock it, because the real one opens a window on every call.
+
 #### [`IPinToTaskbarService`](../src/TaskbarFolders.Manager/Services/IPinToTaskbarService.cs)
 
 ```csharp
