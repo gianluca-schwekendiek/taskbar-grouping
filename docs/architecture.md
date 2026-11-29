@@ -4,7 +4,7 @@ How TaskbarFolders is put together, and why. For the reasoning behind individual
 
 ## System overview
 
-Two executables and two libraries. Dependencies flow one way: Manager and Launcher both depend on Core and Shared; Core depends on Shared; Shared depends on nothing of ours.
+Three executables and two libraries. Dependencies flow one way: Manager and Launcher both depend on Core and Shared; the Activator depends only on Shared; Core depends on Shared; Shared depends on nothing of ours.
 
 ```mermaid
 graph TB
@@ -15,7 +15,8 @@ graph TB
 
     subgraph Applications
         Manager[Manager<br/>WPF - group management]
-        Launcher[Launcher<br/>WPF - one popup per click]
+        Activator[Activator<br/>native - receives each click]
+        Launcher[Launcher host<br/>WPF - shows the popups]
     end
 
     subgraph Libraries
@@ -39,7 +40,9 @@ graph TB
     Manager -->|anchors| StartMenu
     Launcher -->|reads| Groups
     Shortcuts --> Taskbar
-    Taskbar -->|click| Launcher
+    Activator --> Shared
+    Taskbar -->|click| Activator
+    Activator -->|message, or start| Launcher
 ```
 
 ## Components
@@ -49,13 +52,14 @@ graph TB
 | `TaskbarFolders.Shared` | Models, JSON persistence with atomic writes, path provider, file logging | No Windows-only APIs — kept portable |
 | `TaskbarFolders.Core` | Icon extraction and composition, Win32/COM interop, shortcut generation, shell change notification, window backdrop | `[SupportedOSPlatform("windows")]` |
 | `TaskbarFolders.Manager` | WPF application for group CRUD, settings, pinning | DI graph in `ManagerServiceCollectionExtensions` |
-| `TaskbarFolders.Launcher` | Short-lived popup process, one per tile click; also the pin runner | DI graph in `LauncherServiceCollectionExtensions` |
+| `TaskbarFolders.Activator` | Small native executable every tile starts; passes the click to the launcher | Native AOT. No WPF, no Core, no reflection-based JSON |
+| `TaskbarFolders.Launcher` | Shows popups, normally as a resident host; also the pin runner | DI graph in `LauncherServiceCollectionExtensions`; `PopupPresenter` creates everything that belongs to one click |
 
 The Launcher targets `net8.0-windows10.0.19041.0` rather than `net8.0-windows`; it needs the Windows 10 1903+ SDK projections to reach `Windows.UI.Shell.TaskbarManager`. Everything else targets `net8.0-windows`. This asymmetry is load-bearing — see [Locating the launcher](#locating-the-launcher).
 
 ## Grouping: one launcher, many identities
 
-There is exactly **one** `TaskbarFolders.Launcher.exe`. Groups are not separate binaries; they are separate *shell identities* pointing at that one binary.
+Every tile starts the same `Launcher\TaskbarFolders.Launcher.exe`, which is the activator in shipped builds. Groups are not separate binaries; they are separate *shell identities* pointing at that one binary.
 
 Each group gets a `.lnk` in `%APPDATA%\TaskbarFolders\shortcuts\` that:
 
@@ -91,7 +95,7 @@ If every icon extraction fails, sync stops before writing a shortcut rather than
 
 Two paths, both offered in the UI.
 
-**One-click.** The Manager spawns the launcher as `TaskbarFolders.Launcher.exe --pin-mode --group-id <id>` and waits up to two minutes for it to exit. In pin mode the launcher stamps its own AUMID, shows a 1×1 transparent host window so the WinRT dialog has a foreground parent, waits briefly for the shell index to settle, and calls `RequestPinCurrentAppAsync`. Windows displays its own consent dialog — that step cannot be automated. The child's exit code carries the outcome back:
+**One-click.** The Manager spawns the WPF launcher directly, not through the activator, as `TaskbarFolders.Launcher.exe --pin-mode --group-id <id>` and waits up to two minutes for it to exit. In pin mode the launcher stamps its own AUMID, shows a 1×1 transparent host window so the WinRT dialog has a foreground parent, waits briefly for the shell index to settle, and calls `RequestPinCurrentAppAsync`. Windows displays its own consent dialog — that step cannot be automated. The child's exit code carries the outcome back:
 
 | Exit code | Meaning |
 |---|---|
@@ -107,15 +111,28 @@ On codes 2 and 3 the Manager opens the shortcut folder so the user can pin manua
 
 ### Clicking a pinned group
 
-The taskbar starts the launcher. Startup order matters and is deliberate:
+The taskbar starts the **activator**, whose decisions live in `ActivationPlan`:
 
-1. Set per-monitor-V2 DPI awareness.
-2. Capture the cursor position — after the DPI call, so the coordinates are genuinely physical. If the call fails, fall back to the centre of the primary screen.
-3. Stamp the AUMID unless one was inherited.
-4. Load settings, build the DI graph, seed the cursor anchor, apply the theme.
-5. Load the group, show the popup, activate it, then start icon extraction in the background.
+1. Find the group id in the arguments, or else in the AUMID Windows assigned.
+2. If Setup is replacing files, do nothing. If this process is elevated, start a one-shot launcher and skip the host.
+3. Find the host's window. If the host has only just started, wait briefly for it.
+4. Pass on the foreground right with `AllowSetForegroundWindow`, then send the group id in a `WM_COPYDATA` message. Without that right the popup cannot become active, and then it cannot close on an outside click.
+5. If the host does not accept the request, start the WPF launcher with `--resident`. It is created suspended, so it has the foreground right before it runs.
 
-Names appear immediately; icons stream in afterwards on the thread pool. Each `BitmapSource` is frozen inside the producer before the continuation crosses back to the UI thread — an unfrozen bitmap carries the wrong dispatcher affinity and the WPF binding throws.
+The **host** (`ResidentHost`) only queues the request, so the activator never waits for a popup. `PopupPresenter` then handles each request the same way, whether the process was already running or has just started:
+
+1. Read the cursor position.
+2. Load the settings and the group. If a newer click has arrived in the meantime, stop here.
+3. Apply the theme, replacing the previous one, and close any popup that is still open.
+4. Create, show and activate a new window, then load its icons. Cached icons are part of the first frame.
+
+Without `--resident`, when the setting is off, while elevated, or when another host already runs, the WPF launcher shows its one popup and exits. A one-shot launcher also stamps the group's AUMID, unless it inherited one. A host serves every group, so it never takes on the AUMID of one of them. After sign-in, the host first shows and closes a popup off-screen, so the first real click does not have to wait for WPF to load.
+
+An app starts on its own STA thread, because a UAC prompt or an unreachable network path can block that call for a long time. The popup stays open until the app has started, so that the new app can take the foreground. The host also rebuilds its environment variables when Windows reports a change, because the apps it starts inherit them.
+
+The reasoning and the rules that must not be broken are in [ADR-004](adr/004-resident-launcher.md).
+
+Names appear immediately; icons that are not cached yet stream in afterwards from the thread pool. Each `BitmapSource` is frozen inside the producer before the continuation crosses back to the UI thread — an unfrozen bitmap carries the wrong dispatcher affinity and the WPF binding throws.
 
 The popup closes on focus loss, after a successful launch, or via a three-second fallback if Windows never granted it activation. A *failed* launch keeps it open and shows an inline error strip.
 
@@ -132,6 +149,9 @@ Popup-mode startup uses its own codes, all written to `logs/launcher-*.log` befo
 | 1 | No group id — neither `--group-id` nor a usable AUMID |
 | 3 | Startup threw |
 | 4 | Unhandled dispatcher exception after startup |
+| 6 | Activator only: `--stop-host` could not stop the host in time |
+
+The activator uses 1 and 3 for its own failures too, and returns the WPF launcher's exit code in pin mode. A failed request does not end the host: it logs the error and keeps running.
 
 Every failure path goes through a dependency-free startup logger rather than `Trace`. This is a direct response to the v0.4.x regression in which every tile click exited with code 3 for weeks while the log stayed empty.
 
@@ -170,6 +190,8 @@ The Manager has to find the launcher binary, and the two are not deployed in one
 
 Probe 3 enumerates the framework folders instead of deriving one, because the launcher's target framework differs from the Manager's. Probe 2 exists because v0.2.0 shipped without it and **Show shortcut…** was silently broken on every real install; a regression test pins that layout explicitly.
 
+`TryResolve` returns the executable that shortcuts should target, which is the activator in shipped builds. `TryResolveHost` returns the WPF launcher in the `Host\` folder next to it, or nothing in a development tree. Only pinning and the background launcher setting use it.
+
 When no probe matches, the resolver logs every path it tried at error level, and sync aborts before generating anything.
 
 ## Design decisions
@@ -180,7 +202,7 @@ When no probe matches, the resolver logs every path it tried at error level, and
 | One shared launcher with per-group AUMIDs | Avoids shipping unsigned, dynamically modified executables — [ADR-002](adr/002-per-group-lnk-aumid.md) |
 | Device pixels at the Win32 boundary, one conversion | Prevents double conversion and placement drift at non-100 % scaling — [ADR-003](adr/003-dpi-unit-contract.md) |
 | JSON files over a database | Human-readable, inspectable, no external dependency, trivially backed up |
-| A separate short-lived launcher process | The taskbar starts a process per tile; a long-running host would have to broker clicks and would keep memory resident for a popup shown for seconds |
+| A small activator plus a resident launcher | Process creation slows down with executable size, and every new process has to load WPF again. A new process for every click took more than a second — [ADR-004](adr/004-resident-launcher.md) |
 | Atomic write-then-move everywhere | A crash or power loss during a write cannot leave a truncated config, icon or shortcut behind |
 
 ## Icon pipeline

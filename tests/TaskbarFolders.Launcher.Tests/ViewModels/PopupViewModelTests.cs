@@ -49,7 +49,7 @@ public class PopupViewModelTests
         cache.Setup(c => c.TryGet(It.IsAny<string>(), It.IsAny<int>(), out unused)).Returns(false);
 
         var launcher = new Mock<IProcessLauncher>();
-        launcher.Setup(l => l.Launch(It.IsAny<string>(), It.IsAny<string?>())).Returns(true);
+        launcher.Setup(l => l.LaunchAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(true);
 
         var sut = new PopupViewModel(
             store.Object,
@@ -232,13 +232,58 @@ public class PopupViewModelTests
     }
 
     [Fact]
-    public void LaunchAppCommand_DoesNothing_ForNullArgument()
+    public async Task StartIconLoad_DoesNotWaitForANetworkPath()
+    {
+        // An unreachable share can block a file lookup for a long time. On the UI thread that
+        // would freeze a resident launcher for every group.
+        var config = new GroupConfig
+        {
+            Id = "g",
+            GroupName = "g",
+            Apps = { new AppEntry { Name = "a", Path = @"\\unreachable\share\a.exe" } },
+        };
+        var (sut, _, _, cache, _) = CreateSut("g", config);
+        using var lookupStarted = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        using var lookupEnded = new ManualResetEventSlim();
+        var returnedFirst = false;
+        BitmapSource? none = null;
+        cache.Setup(c => c.TryGet(It.IsAny<string>(), It.IsAny<int>(), out none))
+            .Returns(() =>
+            {
+                lookupStarted.Set();
+                returnedFirst = release.Wait(TimeSpan.FromSeconds(5));
+                lookupEnded.Set();
+                return false;
+            });
+        await sut.LoadAsync();
+
+        sut.StartIconLoad();
+        lookupStarted.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+        release.Set();
+
+        lookupEnded.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
+        returnedFirst.Should().BeTrue("StartIconLoad has to return while the lookup is still waiting");
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\a.exe", false)]
+    [InlineData("//server/share/a.exe", false)]
+    [InlineData("a.exe", true)]
+    public void IsOnLocalDrive_RecognisesNetworkPaths(string path, bool expected)
+    {
+        PopupViewModel.IsOnLocalDrive(path).Should().Be(expected);
+        PopupViewModel.IsOnLocalDrive(Environment.SystemDirectory).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task LaunchAppCommand_DoesNothing_ForNullArgument()
     {
         var (sut, _, _, _, launcher) = CreateSut();
 
-        sut.LaunchAppCommand.Execute(null);
+        await sut.LaunchAppCommand.ExecuteAsync(null);
 
-        launcher.Verify(l => l.Launch(It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
+        launcher.Verify(l => l.LaunchAsync(It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
     }
 
     [Fact]
@@ -251,9 +296,9 @@ public class PopupViewModelTests
         var succeeded = false;
         sut.LaunchSucceeded += (_, _) => succeeded = true;
 
-        sut.LaunchAppCommand.Execute(sut.Apps[0]);
+        await sut.LaunchAppCommand.ExecuteAsync(sut.Apps[0]);
 
-        launcher.Verify(l => l.Launch("a.exe", "-x"), Times.Once);
+        launcher.Verify(l => l.LaunchAsync("a.exe", "-x"), Times.Once);
         succeeded.Should().BeTrue();
     }
 
@@ -262,13 +307,13 @@ public class PopupViewModelTests
     {
         var config = new GroupConfig { Id = "g", GroupName = "g", Apps = { new AppEntry { Name = "a", Path = "bad.exe" } } };
         var (sut, _, _, _, launcher) = CreateSut("g", config);
-        launcher.Setup(l => l.Launch(It.IsAny<string>(), It.IsAny<string?>())).Returns(false);
+        launcher.Setup(l => l.LaunchAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(false);
         await sut.LoadAsync();
 
         var succeeded = false;
         sut.LaunchSucceeded += (_, _) => succeeded = true;
 
-        sut.LaunchAppCommand.Execute(sut.Apps[0]);
+        await sut.LaunchAppCommand.ExecuteAsync(sut.Apps[0]);
 
         succeeded.Should().BeFalse("the popup must stay open so the user can pick a different app or close manually");
     }
@@ -278,10 +323,10 @@ public class PopupViewModelTests
     {
         var config = new GroupConfig { Id = "g", GroupName = "g", Apps = { new AppEntry { Name = "Notepad", Path = "notepad.exe" } } };
         var (sut, _, _, _, launcher) = CreateSut("g", config);
-        launcher.Setup(l => l.Launch(It.IsAny<string>(), It.IsAny<string?>())).Returns(false);
+        launcher.Setup(l => l.LaunchAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(false);
         await sut.LoadAsync();
 
-        sut.LaunchAppCommand.Execute(sut.Apps[0]);
+        await sut.LaunchAppCommand.ExecuteAsync(sut.Apps[0]);
 
         sut.LastError.Should().NotBeNull();
         sut.LastError.Should().Contain("Notepad");
@@ -295,9 +340,9 @@ public class PopupViewModelTests
         await sut.LoadAsync();
         // Pre-set a sticky error from a previous failed click.
         sut.LastError = "Old error";
-        launcher.Setup(l => l.Launch(It.IsAny<string>(), It.IsAny<string?>())).Returns(true);
+        launcher.Setup(l => l.LaunchAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(true);
 
-        sut.LaunchAppCommand.Execute(sut.Apps[0]);
+        await sut.LaunchAppCommand.ExecuteAsync(sut.Apps[0]);
 
         sut.LastError.Should().BeNull();
     }

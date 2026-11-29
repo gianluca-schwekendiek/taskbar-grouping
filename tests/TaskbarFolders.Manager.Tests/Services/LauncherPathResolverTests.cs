@@ -65,6 +65,24 @@ public sealed class LauncherPathResolverTests : IDisposable
     }
 
     [Fact]
+    public void TryResolveHost_FindsTheWpfLauncherBehindTheActivator_OnlyInTheShippedLayout()
+    {
+        var launcherDir = Path.Combine(_tempRoot, "Launcher");
+        var hostDir = Path.Combine(launcherDir, "Host");
+        Directory.CreateDirectory(hostDir);
+        var activator = Path.Combine(launcherDir, LauncherPathResolver.LauncherFileName);
+        File.WriteAllBytes(activator, [0x4D, 0x5A]);
+
+        LauncherPathResolver.TryResolveHostFor(activator).Should().BeNull("a development tree has no Host folder");
+        LauncherPathResolver.TryResolveHostFor(null).Should().BeNull();
+
+        var host = Path.Combine(hostDir, LauncherPathResolver.LauncherFileName);
+        File.WriteAllBytes(host, [0x4D, 0x5A]);
+
+        LauncherPathResolver.TryResolveHostFor(activator).Should().Be(Path.GetFullPath(host));
+    }
+
+    [Fact]
     public void TryResolveFrom_PrefersSideBySide_OverSiblingFolder()
     {
         // If a future packaging ever ships both binaries in one folder, the side-by-side probe

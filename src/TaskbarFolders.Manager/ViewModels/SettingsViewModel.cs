@@ -20,6 +20,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IAppSettingsStore _store;
     private readonly IAutoStartService _autoStartService;
     private readonly IThemeService _themeService;
+    private readonly ILauncherHostService _launcherHostService;
     private readonly ILogger<SettingsViewModel>? _logger;
 
     private bool _suppressDirtyTracking;
@@ -29,15 +30,18 @@ public sealed partial class SettingsViewModel : ObservableObject
         IAppSettingsStore store,
         IAutoStartService autoStart,
         IThemeService themeService,
+        ILauncherHostService launcherHostService,
         ILogger<SettingsViewModel>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(autoStart);
         ArgumentNullException.ThrowIfNull(themeService);
+        ArgumentNullException.ThrowIfNull(launcherHostService);
 
         _store = store;
         _autoStartService = autoStart;
         _themeService = themeService;
+        _launcherHostService = launcherHostService;
         _logger = logger;
     }
 
@@ -48,7 +52,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _autoStart;
 
     [ObservableProperty]
-    private bool _enableAnimations = true;
+    private bool _keepLauncherRunning = true;
 
     [ObservableProperty]
     private PopupPositionPreference _popupPosition;
@@ -69,7 +73,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             // The registry is the source of truth for auto-start — settings.AutoStart is
             // mirrored on Save, but if the user removed the run entry by hand the registry wins.
             AutoStart = _autoStartService.IsEnabled;
-            EnableAnimations = settings.EnableAnimations;
+            KeepLauncherRunning = settings.KeepLauncherRunning;
             PopupPosition = settings.PopupPosition;
         }
         finally
@@ -86,7 +90,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             Theme = Theme,
             AutoStart = AutoStart,
-            EnableAnimations = EnableAnimations,
+            KeepLauncherRunning = KeepLauncherRunning,
             PopupPosition = PopupPosition,
         };
 
@@ -104,13 +108,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         _themeService.SetPreference(Theme);
 
         HasUnsavedChanges = false;
-        _logger?.LogInformation("Settings saved. Theme={Theme} AutoStart={AutoStart} Animations={Animations} Position={Position}.",
-            Theme, AutoStart, EnableAnimations, PopupPosition);
+        await _launcherHostService.ApplyAsync(settings.KeepLauncherRunning).ConfigureAwait(true);
+        _logger?.LogInformation("Settings saved. Theme={Theme} AutoStart={AutoStart} KeepLauncherRunning={KeepLauncherRunning} Position={Position}.",
+            settings.Theme, settings.AutoStart, settings.KeepLauncherRunning, settings.PopupPosition);
     }
 
     partial void OnThemeChanged(ThemePreference value) => MarkDirty();
     partial void OnAutoStartChanged(bool value) => MarkDirty();
-    partial void OnEnableAnimationsChanged(bool value) => MarkDirty();
+    partial void OnKeepLauncherRunningChanged(bool value) => MarkDirty();
     partial void OnPopupPositionChanged(PopupPositionPreference value) => MarkDirty();
 
     private void MarkDirty()

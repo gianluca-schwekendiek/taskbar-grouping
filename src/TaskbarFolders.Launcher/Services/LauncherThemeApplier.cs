@@ -7,9 +7,8 @@ using TaskbarFolders.Shared.Models;
 namespace TaskbarFolders.Launcher.Services;
 
 /// <summary>
-/// One-shot theme applier for the launcher process. The launcher window opens, lives
-/// briefly, and closes — there is no need for a live theme-change listener like the
-/// Manager has, so this is a plain static helper rather than a hosted service.
+/// Applies the theme to the launcher process before each popup is built. A popup lives
+/// briefly, so there is no need for a live theme-change listener like the Manager has.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class LauncherThemeApplier
@@ -30,7 +29,18 @@ public static class LauncherThemeApplier
             ? new Uri(DarkDictionaryUri, UriKind.Relative)
             : new Uri(LightDictionaryUri, UriKind.Relative);
 
-        app.Resources.MergedDictionaries.Insert(0, new ResourceDictionary { Source = uri });
+        Replace(app.Resources, new ResourceDictionary { Source = uri });
+    }
+
+    /// <summary>
+    /// Makes <paramref name="theme"/> the only theme. A resident launcher applies one per
+    /// click, and WPF uses the last merged dictionary that defines a key. Inserting new ones
+    /// in front would keep the first theme active and leak one dictionary per click.
+    /// </summary>
+    internal static void Replace(ResourceDictionary resources, ResourceDictionary theme)
+    {
+        resources.MergedDictionaries.Clear();
+        resources.MergedDictionaries.Add(theme);
     }
 
     /// <summary>

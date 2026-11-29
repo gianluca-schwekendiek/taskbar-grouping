@@ -23,7 +23,7 @@ If your machine has a newer WindowsDesktop runtime than 8.0.x, prefix test and r
 
 | Branch | Purpose |
 |---|---|
-| `main` | Released state. Every release tag is contained here. Protected: no force-push, no deletion, linear history, `build` required |
+| `main` | Released state. Every release tag is contained here. Protected: no force-push, no deletion, `build` required |
 | `develop` | Integration branch and the repository default. Protected: no force-push, no deletion, `build` required |
 | `feature/<name>` | New functionality |
 | `fix/<name>` | Bug fixes |

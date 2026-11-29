@@ -6,11 +6,8 @@ using Microsoft.Extensions.Logging;
 using TaskbarFolders.Core.Icons;
 using TaskbarFolders.Core.Shortcuts;
 using TaskbarFolders.Launcher;
-using TaskbarFolders.Launcher.Configuration;
 using TaskbarFolders.Launcher.Services;
-using TaskbarFolders.Launcher.ViewModels;
 using TaskbarFolders.Shared.Configuration;
-using TaskbarFolders.Shared.Models;
 using Xunit;
 
 namespace TaskbarFolders.Launcher.Tests;
@@ -22,7 +19,6 @@ namespace TaskbarFolders.Launcher.Tests;
 public sealed class CompositionRootTests : IDisposable
 {
     private readonly string _tempBase;
-    private readonly LauncherOptions _options;
     private readonly AppDataPathProvider _paths;
 
     public CompositionRootTests()
@@ -30,7 +26,6 @@ public sealed class CompositionRootTests : IDisposable
         _tempBase = Path.Combine(Path.GetTempPath(), "TaskbarFolders.LauncherComp." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_tempBase);
 
-        _options = new LauncherOptions("test-group-id");
         _paths = new AppDataPathProvider(_tempBase);
     }
 
@@ -47,22 +42,13 @@ public sealed class CompositionRootTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddTaskbarFoldersLauncher(_options, _paths);
-        // v0.3+: PopupWindow takes AppSettings as a ctor param. Production registers it
-        // post-load in App.OnStartup; here we register a default instance so ValidateOnBuild
-        // can resolve the full graph.
-        services.AddSingleton(new AppSettings());
+        services.AddTaskbarFoldersLauncher(_paths);
         var provider = services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateOnBuild = true,
             ValidateScopes = true,
         });
 
-        // Pre-seed the cursor anchor so any future composition test that calls
-        // TaskbarPositionHelper.ComputePlacement does not throw with a confusing
-        // "read before Seed" message. Production seeds in App.OnStartup; tests would
-        // otherwise have to remember to do the same.
-        provider.GetRequiredService<ICursorAnchor>().Seed(new System.Windows.Point(0, 0));
         return provider;
     }
 
@@ -72,13 +58,11 @@ public sealed class CompositionRootTests : IDisposable
     [InlineData(typeof(IIconExtractor))]
     [InlineData(typeof(IIconCache))]
     [InlineData(typeof(IProcessLauncher))]
-    [InlineData(typeof(ICursorAnchor))]
-    [InlineData(typeof(ITaskbarPositionHelper))]
+    [InlineData(typeof(PopupPresenter))]
+    [InlineData(typeof(EnvironmentRefresher))]
     [InlineData(typeof(TaskbarPinRunner))]
     [InlineData(typeof(PinVerifier))]
     [InlineData(typeof(IShortcutReader))]
-    [InlineData(typeof(PopupViewModel))]
-    [InlineData(typeof(LauncherOptions))]
     [InlineData(typeof(IAppDataPathProvider))]
     public void EveryRegisteredService_Resolves(Type serviceType)
     {
@@ -87,17 +71,6 @@ public sealed class CompositionRootTests : IDisposable
         var instance = provider.GetRequiredService(serviceType);
 
         instance.Should().NotBeNull();
-    }
-
-    [Fact]
-    public void LauncherOptions_ResolvesToInstancePassedToExtension()
-    {
-        using var provider = BuildProvider();
-
-        var resolved = provider.GetRequiredService<LauncherOptions>();
-
-        resolved.Should().BeSameAs(_options);
-        resolved.GroupId.Should().Be("test-group-id");
     }
 
     [Fact]

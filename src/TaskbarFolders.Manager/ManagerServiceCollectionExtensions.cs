@@ -47,7 +47,10 @@ public static class ManagerServiceCollectionExtensions
         services.AddSingleton<IGroupSyncService, GroupSyncService>();
         services.AddSingleton<IUserConfirmation, MessageBoxUserConfirmation>();
         services.AddSingleton<IProcessRunner, ProcessRunner>();
+        services.AddSingleton<IFileRevealer, ExplorerFileRevealer>();
         services.AddSingleton<IPinToTaskbarService, LauncherProcessPinService>();
+        services.AddSingleton<IRunKey, RegistryRunKey>();
+        services.AddSingleton<ILauncherHostService, LauncherHostService>();
 
         // View models — MainWindow is itself a singleton conceptually (one main window per
         // process), so the backing VM is singleton too. App.OnStartup loads groups into it

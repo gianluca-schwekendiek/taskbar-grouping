@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Microsoft.Extensions.Logging;
+using TaskbarFolders.Shared.Activation;
 
 namespace TaskbarFolders.Manager.Services;
 
@@ -45,6 +46,21 @@ public sealed class LauncherPathResolver : ILauncherPathResolver
 
     /// <inheritdoc/>
     public string? TryResolve() => TryResolveFrom(AppContext.BaseDirectory);
+
+    /// <inheritdoc/>
+    public string? TryResolveHost() => TryResolveHostFor(TryResolve());
+
+    /// <summary>Test hook for <see cref="TryResolveHost"/> with a known launcher path.</summary>
+    internal static string? TryResolveHostFor(string? launcherPath)
+    {
+        if (Path.GetDirectoryName(launcherPath) is not { Length: > 0 } directory)
+        {
+            return null;
+        }
+
+        var host = HostEndpoint.GetHostPath(directory);
+        return File.Exists(host) ? host : null;
+    }
 
     /// <summary>
     /// Test hook — runs the probe sequence against an arbitrary base directory so the installer

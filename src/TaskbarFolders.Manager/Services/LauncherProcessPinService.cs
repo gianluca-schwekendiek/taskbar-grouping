@@ -44,7 +44,10 @@ public sealed class LauncherProcessPinService : IPinToTaskbarService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(groupId);
 
-        var launcher = _resolver.TryResolve();
+        // Start the WPF launcher directly, not through the activator. Windows only shows its
+        // consent dialog for a foreground process, and each extra process in between
+        // risks losing that right.
+        var launcher = _resolver.TryResolveHost() ?? _resolver.TryResolve();
         if (launcher is null)
         {
             _logger?.LogError("Launcher binary could not be resolved; cannot invoke pin-mode.");

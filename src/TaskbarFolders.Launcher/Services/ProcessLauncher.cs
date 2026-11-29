@@ -3,6 +3,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.Versioning;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
 namespace TaskbarFolders.Launcher.Services;
@@ -26,13 +28,43 @@ public sealed class ProcessLauncher : IProcessLauncher
     }
 
     /// <inheritdoc/>
-    public bool Launch(string path, string? arguments)
+    /// <remarks>
+    /// A UAC prompt or an unreachable network path can block the shell for many seconds. On
+    /// the UI thread that would stop a resident launcher from opening any other group. The
+    /// shell needs an STA thread, so the thread pool is not an option. It is a foreground
+    /// thread, so a launcher that is about to exit still finishes starting the app.
+    /// </remarks>
+    public Task<bool> LaunchAsync(string path, string? arguments)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            return false;
+            return Task.FromResult(false);
         }
 
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                completion.SetResult(Launch(path, arguments));
+            }
+            catch (Exception ex)
+            {
+                // Unhandled on this thread, it would end the process.
+                _logger?.LogError(ex, "Unexpected failure while launching {Path}.", path);
+                completion.SetResult(false);
+            }
+        })
+        {
+            Name = "App launch",
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return completion.Task;
+    }
+
+    private bool Launch(string path, string? arguments)
+    {
         var startInfo = new ProcessStartInfo
         {
             FileName = path,

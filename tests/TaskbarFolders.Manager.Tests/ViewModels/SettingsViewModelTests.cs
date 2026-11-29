@@ -12,7 +12,9 @@ namespace TaskbarFolders.Manager.Tests.ViewModels;
 
 public class SettingsViewModelTests
 {
-    private static SettingsViewModel CreateSut(
+    private readonly Mock<ILauncherHostService> _launcherHost = new();
+
+    private SettingsViewModel CreateSut(
         AppSettings stored,
         bool autoStartEnabled,
         out Mock<IAppSettingsStore> storeMock,
@@ -30,7 +32,8 @@ public class SettingsViewModelTests
 
         themeMock = new Mock<IThemeService>();
 
-        return new SettingsViewModel(storeMock.Object, autoMock.Object, themeMock.Object);
+        return new SettingsViewModel(
+            storeMock.Object, autoMock.Object, themeMock.Object, _launcherHost.Object);
     }
 
     [Fact]
@@ -40,7 +43,6 @@ public class SettingsViewModelTests
         {
             Theme = ThemePreference.Dark,
             AutoStart = false, // store says off
-            EnableAnimations = false,
             PopupPosition = PopupPositionPreference.Above,
         };
         var sut = CreateSut(stored, autoStartEnabled: true, out _, out _, out _);
@@ -48,7 +50,6 @@ public class SettingsViewModelTests
         await sut.LoadAsync();
 
         sut.Theme.Should().Be(ThemePreference.Dark);
-        sut.EnableAnimations.Should().BeFalse();
         sut.PopupPosition.Should().Be(PopupPositionPreference.Above);
         sut.AutoStart.Should().BeTrue("the registry is the source of truth — wins over the stored AppSettings.AutoStart");
         sut.HasUnsavedChanges.Should().BeFalse();
@@ -113,12 +114,30 @@ public class SettingsViewModelTests
         autoStart.Verify(a => a.Enable(), Times.Never);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveAsync_StoresAndAppliesKeepLauncherRunning(bool keepRunning)
+    {
+        // Save builds a new AppSettings, so a value it forgets silently resets to its default.
+        var sut = CreateSut(
+            new AppSettings { KeepLauncherRunning = keepRunning },
+            autoStartEnabled: false, out var store, out _, out _);
+        await sut.LoadAsync();
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        store.Verify(s => s.SaveAsync(
+            It.Is<AppSettings>(x => x.KeepLauncherRunning == keepRunning), It.IsAny<CancellationToken>()), Times.Once);
+        _launcherHost.Verify(h => h.ApplyAsync(keepRunning, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task SaveAsync_ClearsHasUnsavedChanges()
     {
         var sut = CreateSut(new AppSettings(), autoStartEnabled: false, out _, out _, out _);
         await sut.LoadAsync();
-        sut.EnableAnimations = false;
+        sut.PopupPosition = PopupPositionPreference.Above;
         sut.HasUnsavedChanges.Should().BeTrue();
 
         await sut.SaveCommand.ExecuteAsync(null);

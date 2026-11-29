@@ -22,10 +22,10 @@ public sealed class AppSettings
     public ThemePreference Theme { get; set; } = ThemePreference.System;
 
     /// <summary>
-    /// Whether to enable popup animations.
+    /// Whether the launcher keeps running in the background so groups open almost instantly.
     /// </summary>
-    [JsonPropertyName("enableAnimations")]
-    public bool EnableAnimations { get; set; } = true;
+    [JsonPropertyName("keepLauncherRunning")]
+    public bool KeepLauncherRunning { get; set; } = true;
 
     /// <summary>
     /// Popup position preference.

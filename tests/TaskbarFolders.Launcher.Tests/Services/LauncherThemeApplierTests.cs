@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+﻿using System.Windows;
+using FluentAssertions;
 using TaskbarFolders.Launcher.Services;
 using TaskbarFolders.Shared.Models;
 using Xunit;
@@ -13,6 +14,20 @@ public class LauncherThemeApplierTests
     public void Resolve_ExplicitPreference_ReturnsPreferenceVerbatim(ThemePreference input, ThemePreference expected)
     {
         LauncherThemeApplier.Resolve(input).Should().Be(expected);
+    }
+
+    [Fact]
+    public void Replace_LeavesOnlyTheNewestTheme()
+    {
+        // A resident launcher applies a theme per click. Inserting each one at index 0 kept
+        // the first theme active for good, because WPF uses the last dictionary with a key.
+        var resources = new ResourceDictionary();
+
+        LauncherThemeApplier.Replace(resources, new ResourceDictionary { ["Key"] = "light" });
+        LauncherThemeApplier.Replace(resources, new ResourceDictionary { ["Key"] = "dark" });
+
+        resources["Key"].Should().Be("dark");
+        resources.MergedDictionaries.Should().ContainSingle();
     }
 
     [Fact]

@@ -127,7 +127,7 @@ public sealed class PopupWindowLabelTests
         return new PopupWindow(
             viewModel,
             positionHelper.Object,
-            new AppSettings { EnableAnimations = false });
+            new AppSettings());
     }
 
     private static T OnStaThread<T>(Func<T> body)

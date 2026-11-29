@@ -91,6 +91,11 @@ public partial class App : Application
             .FirstOrDefault()?.StartBackgroundPrune();
 
         base.OnStartup(e);
+
+        // Last, because it waits for another process. Repairs the sign-in entry after an
+        // update or a moved portable folder, and starts the background launcher.
+        await _host.Services.GetRequiredService<ILauncherHostService>()
+            .ApplyAsync(settings.KeepLauncherRunning).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>

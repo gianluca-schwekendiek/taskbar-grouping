@@ -71,7 +71,7 @@ internal sealed class FileLogger : ILogger
 
         lock (_writeLock)
         {
-            File.AppendAllText(file, line);
+            LogFileAppender.TryAppend(file, line);
         }
     }
 }

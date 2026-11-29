@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TaskbarFolders.Activator</RootNamespace>
+    <!-- Deliberately not TaskbarFolders.Launcher: scripts/publish.ps1 renames the published
+         file, so the assembly never clashes with the WPF launcher's. -->
+    <AssemblyName>TaskbarFolders.Activator</AssemblyName>
+    <Description>TaskbarFolders Launcher - Passes a taskbar click to the running launcher</Description>
+
+    <!-- Every tile click starts this file, and Windows delays process creation in proportion
+         to executable size. Native AOT keeps it small and free of runtime start-up. Never
+         reference WPF, TaskbarFolders.Core or reflection-based JSON from here. -->
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <StackTraceSupport>true</StackTraceSupport>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Selects the Native AOT compiler and runtime packs. Without it the SDK uses the
+         version it was built with, and 8.0.26 carries CVE-2026-111497 (Brotli decoder,
+         fixed in 8.0.33). Nothing here decodes Brotli, but NU1903 correctly fails the
+         build. Raise this version rather than suppressing the warning. -->
+    <RuntimeFrameworkVersion>8.0.34</RuntimeFrameworkVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TaskbarFolders.Shared\TaskbarFolders.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

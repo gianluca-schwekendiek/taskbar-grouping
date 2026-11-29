@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using TaskbarFolders.Launcher.Configuration;
+using TaskbarFolders.Shared.Activation;
 using Xunit;
 
 namespace TaskbarFolders.Launcher.Tests;

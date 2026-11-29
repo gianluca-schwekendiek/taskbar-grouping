@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
@@ -163,7 +164,7 @@ public sealed partial class PopupViewModel : ObservableObject, IDisposable
     public void Dispose() => CancelIconLoad();
 
     [RelayCommand]
-    private void LaunchApp(PopupAppViewModel? app)
+    private async Task LaunchAppAsync(PopupAppViewModel? app)
     {
         // Always clear the previous error so a successful click hides the banner;
         // a failed click re-sets it below.
@@ -174,7 +175,9 @@ public sealed partial class PopupViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var ok = _launcher.Launch(app.Path, app.Arguments);
+        // The popup stays open until this completes, because the new app can only take the
+        // foreground while this process still holds it.
+        var ok = await _launcher.LaunchAsync(app.Path, app.Arguments).ConfigureAwait(true);
         if (ok)
         {
             _logger?.LogInformation("Launched {Path} from group {GroupId}.", app.Path, _options.GroupId);
@@ -191,7 +194,12 @@ public sealed partial class PopupViewModel : ObservableObject, IDisposable
     {
         try
         {
-            if (_cache.TryGet(app.Path, IconSize, out var cached))
+            // The cache key contains the source file's timestamp, so even a cache hit reads
+            // from the app's drive. On this thread an unreachable network drive would freeze
+            // a resident launcher for every group, so only local paths are read here. They
+            // are fast, and their icons appear in the popup's first frame.
+            var isLocal = IsOnLocalDrive(app.Path);
+            if (isLocal && _cache.TryGet(app.Path, IconSize, out var cached))
             {
                 if (token.IsCancellationRequested)
                 {
@@ -206,11 +214,22 @@ public sealed partial class PopupViewModel : ObservableObject, IDisposable
             var icon = await Task.Run(
                 () =>
                 {
+                    if (!isLocal && _cache.TryGet(app.Path, IconSize, out var remote))
+                    {
+                        return remote;
+                    }
+
                     var bitmap = _extractor.ExtractIcon(app.Path, IconSize);
                     if (bitmap is not null && bitmap.CanFreeze && !bitmap.IsFrozen)
                     {
                         bitmap.Freeze();
                     }
+
+                    if (bitmap is not null)
+                    {
+                        _cache.Set(app.Path, IconSize, bitmap);
+                    }
+
                     return bitmap;
                 },
                 token).ConfigureAwait(true);
@@ -222,7 +241,6 @@ public sealed partial class PopupViewModel : ObservableObject, IDisposable
 
             if (icon is not null)
             {
-                _cache.Set(app.Path, IconSize, icon);
                 app.Icon = icon;
             }
         }
@@ -235,6 +253,29 @@ public sealed partial class PopupViewModel : ObservableObject, IDisposable
             // A single bad path must not crash the launcher process; the tile shows the
             // empty placeholder. Log so support can correlate with shell errors.
             _logger?.LogWarning(ex, "Failed to extract icon for {Path}.", app.Path);
+        }
+    }
+
+    /// <summary>
+    /// Returns whether a path is on a built-in drive. Never accesses the drive, so it cannot
+    /// block. Relative paths have no drive of their own and count as local.
+    /// </summary>
+    internal static bool IsOnLocalDrive(string path)
+    {
+        if (path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        try
+        {
+            var root = Path.GetPathRoot(path);
+            return string.IsNullOrEmpty(root)
+                || new DriveInfo(root).DriveType is DriveType.Fixed or DriveType.Ram;
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 }

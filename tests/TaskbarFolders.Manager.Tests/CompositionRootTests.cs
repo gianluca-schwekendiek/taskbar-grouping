@@ -75,6 +75,8 @@ public sealed class CompositionRootTests : IDisposable
     [InlineData(typeof(IUserConfirmation))]
     [InlineData(typeof(IProcessRunner))]
     [InlineData(typeof(IPinToTaskbarService))]
+    [InlineData(typeof(IFileRevealer))]
+    [InlineData(typeof(ILauncherHostService))]
     // View models — all resolvable means every constructor dependency is also registered
     [InlineData(typeof(MainWindowViewModel))]
     [InlineData(typeof(GroupEditorViewModel))]

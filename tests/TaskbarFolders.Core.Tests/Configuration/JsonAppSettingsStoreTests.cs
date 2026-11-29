@@ -42,7 +42,7 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
         result.Theme.Should().Be(ThemePreference.System);
         result.PopupPosition.Should().Be(PopupPositionPreference.Auto);
         result.AutoStart.Should().BeFalse();
-        result.EnableAnimations.Should().BeTrue();
+        result.KeepLauncherRunning.Should().BeTrue();
     }
 
     [Fact]
@@ -51,8 +51,8 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
         var input = new AppSettings
         {
             AutoStart = true,
+            KeepLauncherRunning = false,
             Theme = ThemePreference.Dark,
-            EnableAnimations = false,
             PopupPosition = PopupPositionPreference.Above,
         };
 
@@ -60,9 +60,26 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
         var loaded = await _sut.LoadAsync();
 
         loaded.AutoStart.Should().BeTrue();
+        loaded.KeepLauncherRunning.Should().BeFalse();
         loaded.Theme.Should().Be(ThemePreference.Dark);
-        loaded.EnableAnimations.Should().BeFalse();
         loaded.PopupPosition.Should().Be(PopupPositionPreference.Above);
+    }
+
+    [Fact]
+    public async Task LoadAsync_IgnoresTheRetiredAnimationSetting()
+    {
+        // Every settings.json written before the open animation was removed contains this
+        // key. Failing on it would reset the user's other settings on upgrade.
+        Directory.CreateDirectory(_paths.AppDataRoot);
+        await File.WriteAllTextAsync(
+            _paths.SettingsFile,
+            """{ "theme": "dark", "enableAnimations": true, "popupPosition": "above" }""");
+
+        var loaded = await _sut.LoadAsync();
+
+        loaded.Theme.Should().Be(ThemePreference.Dark);
+        loaded.PopupPosition.Should().Be(PopupPositionPreference.Above);
+        loaded.KeepLauncherRunning.Should().BeTrue("files from before this setting existed use its default");
     }
 
     [Fact]

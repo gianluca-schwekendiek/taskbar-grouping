@@ -85,7 +85,7 @@ graph LR
     A --> C[Shortcut<br/>shortcuts/&lt;id&gt;.lnk<br/>AUMID + --group-id]
     B --> C
     C --> D[Taskbar tile]
-    D -->|click| E[Launcher.exe<br/>--group-id]
+    D -->|click| E[Activator + background launcher<br/>--group-id]
     E --> F[Popup grid]
 ```
 
@@ -103,14 +103,14 @@ Open with the **⚙** button. Changes apply when you click **Save**; closing the
 |---|---|---|
 | Theme | System, Light, Dark | System |
 | Popup position | Auto, Above, Below | Auto |
-| Enable popup animations | on / off | on |
+| Open groups instantly (keeps a small process running) | on / off | on |
 | Start TaskbarFolders Manager when Windows starts | on / off | off |
 
 <p align="center">
   <img src="assets/screenshots/settings.png" alt="Settings dialog" width="466">
 </p>
 
-Autostart is a per-user `HKCU\…\CurrentVersion\Run` entry — no scheduled task, no service. The registry is read as the source of truth, so removing that entry by hand is respected.
+Both options that start something at sign-in use per-user `HKCU\…\CurrentVersion\Run` entries — no scheduled task, no service. The registry is read as the source of truth, so removing the Manager's entry by hand is respected. The background launcher's entry follows its setting.
 
 ## Where your data lives
 
@@ -161,7 +161,8 @@ taskbar-grouping/
 │   ├── TaskbarFolders.Shared/      # Models, JSON persistence, file logging
 │   ├── TaskbarFolders.Core/        # Icon engine, Win32/COM interop, shortcut generation
 │   ├── TaskbarFolders.Manager/     # WPF app for creating and managing groups
-│   └── TaskbarFolders.Launcher/    # Per-group popup, invoked by the pinned shortcut
+│   ├── TaskbarFolders.Activator/   # Small native executable started by the pinned shortcut
+│   └── TaskbarFolders.Launcher/    # Popups, normally running in the background
 ├── tests/                          # xUnit test projects, one per source project
 ├── docs/                           # Guides and architecture decision records
 ├── installer/                      # Inno Setup script

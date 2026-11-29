@@ -1,9 +1,6 @@
 ﻿using System;
 using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using TaskbarFolders.Launcher.Services;
 using TaskbarFolders.Launcher.ViewModels;
@@ -15,8 +12,8 @@ namespace TaskbarFolders.Launcher.Views;
 /// <summary>
 /// Popup window displayed when a taskbar group is clicked. Reads the user's popup-position
 /// preference from the injected <see cref="AppSettings"/>, places itself anchored on the
-/// cursor position at click time, plays a fade+scale open animation, and dismisses on focus
-/// loss.
+/// cursor position at click time, and dismisses on focus loss. It paints fully opaque on its
+/// first frame; an open animation would only delay when it can be used.
 /// </summary>
 /// <remarks>
 /// v0.3+: chrome is fully transparent — no acrylic backdrop, no border, no shadow. The
@@ -43,9 +40,9 @@ public partial class PopupWindow : Window
     private readonly PopupViewModel _viewModel;
     private readonly ITaskbarPositionHelper _positionHelper;
     private readonly AppSettings _settings;
-    private DispatcherTimer? _safetyTimer;
     private DispatcherTimer? _activationFallbackTimer;
     private bool _wasActivated;
+    private bool _isClosing;
 
     /// <summary>Initializes a new instance of the <see cref="PopupWindow"/> class.</summary>
     public PopupWindow(
@@ -76,19 +73,6 @@ public partial class PopupWindow : Window
     {
         ApplySizeAndPlacement();
 
-        if (_settings.EnableAnimations && TryFindResource("OpenAnimation") is Storyboard storyboard)
-        {
-            ScheduleAnimationOnFirstRender(storyboard);
-        }
-        else
-        {
-            // Either animations are disabled OR the storyboard resource was not found.
-            // The XAML defaults Opacity=0 + ScaleX/Y=0.5 mean a missing storyboard would
-            // leave the popup permanently invisible — snap to the end state so the user
-            // always sees the popup, regardless of resource lookup outcome.
-            SnapToEndState();
-        }
-
         // Never-activated fallback: dismiss-on-focus-loss relies on Deactivated, which can
         // only fire after the window has been activated once. When Windows denies the
         // activation (foreground-lock, background spawn) the popup would otherwise linger
@@ -107,7 +91,7 @@ public partial class PopupWindow : Window
             }
 
             _activationFallbackTimer?.Stop();
-            Close();
+            Dismiss();
         };
         _activationFallbackTimer.Start();
     }
@@ -119,13 +103,12 @@ public partial class PopupWindow : Window
             return;
         }
 
-        // Resize only — do not re-run the open animation after the window is already shown.
         ApplySizeAndPlacement();
     }
 
     /// <summary>
     /// Sets Width from the column count and Height from what the chrome actually wants,
-    /// then recomputes taskbar-aware placement and the scale-transform pivot.
+    /// then recomputes taskbar-aware placement.
     /// </summary>
     private void ApplySizeAndPlacement()
     {
@@ -169,123 +152,56 @@ public partial class PopupWindow : Window
         var placement = _positionHelper.ComputePlacement(new Size(Width, Height), _settings.PopupPosition);
         Left = placement.Left;
         Top = placement.Top;
+    }
 
-        UpdateScalePivot();
+    /// <inheritdoc/>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+
+        base.OnClosing(e);
+        _isClosing = !e.Cancel;
     }
 
     /// <summary>
-    /// Sets the ScaleTransform pivot to bottom-centre so the open animation grows the
-    /// popup up out of the clicked tile. Must also run after a strip-driven resize so
-    /// CenterY tracks the new Height. Transform lives on ChromeRoot, not the Window —
-    /// Window.CoerceRenderTransform rejects non-identity transforms outright.
+    /// Closes the popup unless it is already closing. Destroying an active window raises
+    /// <see cref="Window.Deactivated"/> from inside <see cref="Window.Close"/>, and a second
+    /// <c>Close()</c> there throws. Every successful launch used to end with exit code 4
+    /// because of it, so all dismissal paths must go through here.
     /// </summary>
-    private void UpdateScalePivot()
+    internal void Dismiss()
     {
-        if (ChromeRoot.RenderTransform is ScaleTransform scale)
+        if (!_isClosing)
         {
-            scale.CenterX = Width / 2.0;
-            scale.CenterY = Height;
+            Close();
         }
     }
 
-    private void OnActivated(object? sender, EventArgs e)
+    internal void OnActivated(object? sender, EventArgs e)
     {
         _wasActivated = true;
         _activationFallbackTimer?.Stop();
         _activationFallbackTimer = null;
     }
 
-    private void SnapToEndState()
-    {
-        if (FindName("ChromeRoot") is Border chrome)
-        {
-            chrome.Opacity = 1;
-            if (chrome.RenderTransform is ScaleTransform scale)
-            {
-                scale.ScaleX = 1;
-                scale.ScaleY = 1;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Schedules <see cref="Storyboard.Begin(System.Windows.FrameworkElement)"/> on the next
-    /// dispatcher Render cycle and arms a 500 ms safety-net that force-snaps to the end state
-    /// if the popup is still invisible. v0.4.1 used <see cref="CompositionTarget.Rendering"/>,
-    /// but Win11 24H2 can skip the composition pass entirely for fully-transparent windows —
-    /// <c>Rendering</c> never fires and the popup stays invisible forever. A
-    /// <see cref="Dispatcher.BeginInvoke(DispatcherPriority, Delegate)"/> at Render priority
-    /// always runs regardless of paint state. <c>Storyboard.SetTarget</c> on the
-    /// <c>ChromeRoot</c> opacity child resolves the visual-tree element directly instead of
-    /// going through the resource-scope <c>TargetName</c> lookup, which can silently no-op
-    /// when the storyboard lives in <c>Window.Resources</c>. The 500 ms timer then guarantees
-    /// the popup is visible no matter which corner of the WPF animation pipeline fails.
-    /// </summary>
-    private void ScheduleAnimationOnFirstRender(Storyboard storyboard)
-    {
-        if (FindName("ChromeRoot") is not Border chrome)
-        {
-            // No chrome to animate — collapsing to the end state still gives the user a
-            // popup; missing chrome is a far worse bug than a missed animation.
-            SnapToEndState();
-            return;
-        }
-
-        // Clone before mutating: the resource instance can be frozen (BAML-loaded
-        // Freezables), and SetTarget on a frozen timeline throws.
-        storyboard = storyboard.Clone();
-        foreach (var anim in storyboard.Children)
-        {
-            if (Storyboard.GetTargetName(anim) == "ChromeRoot")
-            {
-                Storyboard.SetTarget(anim, chrome);
-            }
-        }
-
-        Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() => storyboard.Begin(this)));
-
-        // Stored in a field so OnClosed can stop the timer if the popup is dismissed before
-        // 500 ms (Deactivated / LaunchSucceeded close the window). Without that, the captured
-        // chrome reference keeps the window alive until the tick fires and writes opacity on
-        // a detached visual tree.
-        _safetyTimer = new DispatcherTimer(DispatcherPriority.Background)
-        {
-            Interval = TimeSpan.FromMilliseconds(500),
-        };
-        _safetyTimer.Tick += (_, _) =>
-        {
-            _safetyTimer?.Stop();
-            if (chrome.Opacity < 0.5)
-            {
-                SnapToEndState();
-            }
-        };
-        _safetyTimer.Start();
-    }
-
-    private void OnDeactivated(object? sender, EventArgs e)
+    internal void OnDeactivated(object? sender, EventArgs e)
     {
         // Only dismiss after the window has genuinely held activation once. A spurious
         // deactivation before first activation would otherwise close the popup before
         // the user ever saw it.
         if (_wasActivated)
         {
-            Close();
+            Dismiss();
         }
     }
 
-    private void OnLaunchSucceeded(object? sender, EventArgs e) => Close();
+    private void OnLaunchSucceeded(object? sender, EventArgs e) => Dismiss();
 
     private void OnClosed(object? sender, EventArgs e)
     {
         // Cancel any in-flight icon-load tasks so post-close task completions cannot
         // mutate the now-detached view model.
         _viewModel.CancelIconLoad();
-        // Disarm the visibility safety-net if the popup closes before it fires (e.g.,
-        // Deactivated dismissal within 500 ms). Letting it tick after Close would write
-        // opacity on a detached visual tree.
-        _safetyTimer?.Stop();
-        _safetyTimer = null;
         _activationFallbackTimer?.Stop();
         _activationFallbackTimer = null;
         _viewModel.LaunchSucceeded -= OnLaunchSucceeded;
