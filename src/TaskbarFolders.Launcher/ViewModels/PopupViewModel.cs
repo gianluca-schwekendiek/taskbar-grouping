@@ -163,7 +163,7 @@ public sealed partial class PopupViewModel : ObservableObject, IDisposable
     public void Dispose() => CancelIconLoad();
 
     [RelayCommand]
-    private void LaunchApp(PopupAppViewModel? app)
+    private async Task LaunchAppAsync(PopupAppViewModel? app)
     {
         // Always clear the previous error so a successful click hides the banner;
         // a failed click re-sets it below.
@@ -174,7 +174,9 @@ public sealed partial class PopupViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var ok = _launcher.Launch(app.Path, app.Arguments);
+        // The popup stays open until this completes, because the new app can only take the
+        // foreground while this process still holds it.
+        var ok = await _launcher.LaunchAsync(app.Path, app.Arguments).ConfigureAwait(true);
         if (ok)
         {
             _logger?.LogInformation("Launched {Path} from group {GroupId}.", app.Path, _options.GroupId);

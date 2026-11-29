@@ -2,6 +2,7 @@
 using System.IO;
 using FluentAssertions;
 using TaskbarFolders.Core.Shortcuts;
+using TaskbarFolders.Shared.Activation;
 using Xunit;
 
 namespace TaskbarFolders.Core.Tests.Shortcuts;

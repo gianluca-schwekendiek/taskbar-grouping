@@ -22,6 +22,12 @@ public sealed class AppSettings
     public ThemePreference Theme { get; set; } = ThemePreference.System;
 
     /// <summary>
+    /// Whether the launcher keeps running in the background so groups open almost instantly.
+    /// </summary>
+    [JsonPropertyName("keepLauncherRunning")]
+    public bool KeepLauncherRunning { get; set; } = true;
+
+    /// <summary>
     /// Popup position preference.
     /// </summary>
     [JsonPropertyName("popupPosition")]

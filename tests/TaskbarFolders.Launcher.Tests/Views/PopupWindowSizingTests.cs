@@ -176,7 +176,7 @@ public sealed class PopupWindowSizingTests
         cache.Setup(c => c.TryGet(It.IsAny<string>(), It.IsAny<int>(), out unused)).Returns(false);
 
         var launcher = new Mock<IProcessLauncher>();
-        launcher.Setup(l => l.Launch(It.IsAny<string>(), It.IsAny<string?>())).Returns(false);
+        launcher.Setup(l => l.LaunchAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(false);
 
         var viewModel = new PopupViewModel(
             store.Object,

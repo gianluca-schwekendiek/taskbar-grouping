@@ -27,6 +27,7 @@ The launcher records why it gave up before it exits.
 | Popup | 1 | No group id — neither `--group-id` nor a usable AppUserModelID |
 | Popup | 3 | Startup threw; the exception is in the log |
 | Popup | 4 | Unhandled exception after startup |
+| Activator | 6 | `--stop-host` could not stop the background launcher in time |
 | Pin | 0 | Pinned |
 | Pin | 1 | You declined the Windows dialog |
 | Pin | 2 | Pinning unavailable on this edition, policy or Windows version |
@@ -43,6 +44,34 @@ A brief busy cursor and then nothing means the launcher started and exited.
 - **Exit code 1** — the shortcut lost its AppUserModelID, or was created by hand without one. Open the Manager, select the group, and click **Pin to taskbar** again, or re-pin from **Show shortcut…**; both regenerate the shortcut.
 - **Exit code 3** — startup failed and the exception is logged. If the group's JSON has been hand-edited, check that it is still valid JSON.
 - **No new lines at all** — the launcher never ran. The pinned shortcut may point at a launcher that has moved: this happens if a portable install was reorganised so that `Manager\` and `Launcher\` are no longer siblings. Restore the layout and re-pin.
+
+## Groups open slowly
+
+With the background launcher running, a popup should appear almost immediately. The first click is slower if the launcher is not running yet.
+
+1. In **Settings**, check that **Open groups instantly** is on, then click **Save**. That also starts the background launcher.
+2. Open today's `launcher-*.log`. A `Cold start:` line means the click had to start a new process. If every click writes one, the background launcher is not staying active. `Resident launcher started` shows when it last started.
+3. Look for lines from `TaskbarFolders.Activator`. They explain why a click could not be passed on.
+
+The background launcher never runs with administrator rights, so a tile started with **Run as administrator** always opens the slower way. The timings in the log do not include time before Windows creates a process, such as a virus scan of the program file.
+
+## The popup does not close when you click elsewhere
+
+The log then says `opened without focus`. Windows did not let the popup become active, so it closes by itself after a few seconds unless the mouse pointer is over it. Please report this with the log, and say how you opened the group: with a mouse click, with Win+number, or right after signing in.
+
+## The popup looks blurry after changing the display scaling
+
+The background launcher keeps the scaling it started with. Turn **Open groups instantly** off and save, then turn it back on and save. Signing out and back in also works.
+
+## Setup says TaskbarFolders is still in use
+
+Setup checks this before it changes anything. It closes your own background launcher but cannot close one that belongs to another signed-in user. Close any open group and any Windows pinning dialog, sign out other users, then try again.
+
+For a **portable** copy, stop the background launcher before you update, move or delete its folder. Run this in the portable folder:
+
+```powershell
+.\Launcher\TaskbarFolders.Launcher.exe --stop-host
+```
 
 ## "Pin to taskbar" reports that pinning is unavailable
 

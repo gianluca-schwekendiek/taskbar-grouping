@@ -2,9 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using TaskbarFolders.Core.Icons;
 using TaskbarFolders.Core.Shortcuts;
-using TaskbarFolders.Launcher.Configuration;
 using TaskbarFolders.Launcher.Services;
-using TaskbarFolders.Launcher.ViewModels;
 using TaskbarFolders.Launcher.Views;
 using TaskbarFolders.Shared.Configuration;
 
@@ -26,16 +24,17 @@ public static class LauncherServiceCollectionExtensions
 {
     /// <summary>
     /// Registers every Launcher-side service, view model, and view used by the running app.
-    /// Caller supplies <paramref name="options"/> + <paramref name="paths"/> so production
-    /// (which derives these from the command line and <c>%APPDATA%</c>) and tests (which
-    /// inject fixtures) share the same registration list.
+    /// Caller supplies <paramref name="paths"/> so production (<c>%APPDATA%</c>) and tests
+    /// (a temporary folder) share the same registration list.
     /// </summary>
+    /// <remarks>
+    /// Nothing that belongs to a single click is registered here. <see cref="PopupPresenter"/>
+    /// creates it per popup, because a resident launcher serves many clicks from one container.
+    /// </remarks>
     public static IServiceCollection AddTaskbarFoldersLauncher(
         this IServiceCollection services,
-        LauncherOptions options,
         IAppDataPathProvider paths)
     {
-        services.AddSingleton(options);
         services.AddSingleton(paths);
 
         // Persistence — the launcher is read-only against group configs and settings.
@@ -48,14 +47,12 @@ public static class LauncherServiceCollectionExtensions
 
         // Launcher-only services.
         services.AddSingleton<IProcessLauncher, ProcessLauncher>();
-        services.AddSingleton<ICursorAnchor, LauncherCursorAnchor>();
-        services.AddSingleton<ITaskbarPositionHelper, TaskbarPositionHelper>();
+        services.AddSingleton<PopupPresenter>();
+        services.AddSingleton<EnvironmentRefresher>();
         services.AddSingleton<IShortcutReader, ShortcutReader>();
         services.AddSingleton<PinVerifier>();
         services.AddSingleton<TaskbarPinRunner>();
 
-        services.AddSingleton<PopupViewModel>();
-        services.AddTransient<PopupWindow>();
         services.AddTransient<PinHostWindow>();
 
         return services;

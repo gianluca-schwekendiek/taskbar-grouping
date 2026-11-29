@@ -42,6 +42,7 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
         result.Theme.Should().Be(ThemePreference.System);
         result.PopupPosition.Should().Be(PopupPositionPreference.Auto);
         result.AutoStart.Should().BeFalse();
+        result.KeepLauncherRunning.Should().BeTrue();
     }
 
     [Fact]
@@ -50,6 +51,7 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
         var input = new AppSettings
         {
             AutoStart = true,
+            KeepLauncherRunning = false,
             Theme = ThemePreference.Dark,
             PopupPosition = PopupPositionPreference.Above,
         };
@@ -58,6 +60,7 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
         var loaded = await _sut.LoadAsync();
 
         loaded.AutoStart.Should().BeTrue();
+        loaded.KeepLauncherRunning.Should().BeFalse();
         loaded.Theme.Should().Be(ThemePreference.Dark);
         loaded.PopupPosition.Should().Be(PopupPositionPreference.Above);
     }
@@ -76,6 +79,7 @@ public sealed class JsonAppSettingsStoreTests : IDisposable
 
         loaded.Theme.Should().Be(ThemePreference.Dark);
         loaded.PopupPosition.Should().Be(PopupPositionPreference.Above);
+        loaded.KeepLauncherRunning.Should().BeTrue("files from before this setting existed use its default");
     }
 
     [Fact]

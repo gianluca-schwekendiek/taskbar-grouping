@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Same source as the activator, so both always agree on what counts as elevated. -->
+    <Compile Include="..\TaskbarFolders.Activator\ProcessElevation.cs" Link="Interop\ProcessElevation.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="TaskbarFolders.Launcher.Tests" />
   </ItemGroup>
 

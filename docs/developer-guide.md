@@ -27,7 +27,8 @@ The clone directory is `taskbar-grouping`; the product name is TaskbarFolders.
 | `TaskbarFolders.Shared` | Library | `net8.0-windows` | Models, JSON persistence, path provider, file logging |
 | `TaskbarFolders.Core` | Library | `net8.0-windows` | Icon engine, Win32/COM interop, shortcut generation |
 | `TaskbarFolders.Manager` | WPF exe | `net8.0-windows` | Group management UI |
-| `TaskbarFolders.Launcher` | WPF exe | `net8.0-windows10.0.19041.0` | Popup and pin runner |
+| `TaskbarFolders.Launcher` | WPF exe | `net8.0-windows10.0.19041.0` | Popups (one-shot or resident) and pin runner |
+| `TaskbarFolders.Activator` | Native AOT exe | `net8.0-windows` | Receives each tile click and passes it to the launcher |
 | `TaskbarFolders.Core.Tests` | Tests | `net8.0-windows` | |
 | `TaskbarFolders.Manager.Tests` | Tests | `net8.0-windows` | |
 | `TaskbarFolders.Launcher.Tests` | Tests | `net8.0-windows10.0.19041.0` | |
@@ -42,19 +43,23 @@ Dependencies flow Manager/Launcher → Core → Shared. `TaskbarFolders.Shared` 
 dotnet build TaskbarFolders.sln -c Release
 ```
 
-Publishing mirrors what the release workflow does. Both executables are published **separately, into sibling folders** — the installer script consumes exactly that layout, and the Manager's launcher probe depends on it:
+CI and the release workflow both publish with the same script. Run it locally to get exactly the layout that ships:
 
 ```powershell
-dotnet publish src/TaskbarFolders.Manager/TaskbarFolders.Manager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish/Manager
+./scripts/publish.ps1
 ```
 
-```powershell
-dotnet publish src/TaskbarFolders.Launcher/TaskbarFolders.Launcher.csproj -c Release -r win-x64 --self-contained true -o ./publish/Launcher
+```
+publish\Manager\TaskbarFolders.Manager.exe          single file
+publish\Launcher\TaskbarFolders.Launcher.exe        native activator, started by every tile
+publish\Launcher\Host\TaskbarFolders.Launcher.exe   WPF launcher, published as a folder
 ```
 
-**Never publish the launcher as a single file.** Windows delays process creation in proportion to the size of the executable, measured at about 3.2 ms per MB. As a 248 MB single file the launcher spent roughly 740 ms in `CreateProcess` on every click before any of its code ran; as a 150 KB executable next to its DLLs that cost is about 5 ms.
+The installer, the Manager's launcher lookup and the activator all rely on this layout. `-SkipManager` publishes only the launcher. The script fails if the layout is incomplete or the activator is larger than 5 MB.
 
-Both projects also set `PublishReadyToRun`, which is why the published output is large. Do not publish both projects into one flat folder — the installer will not find them.
+**Keep the executable that tiles start small.** Windows delays process creation in proportion to the size of the executable, measured at about 3.2 ms per MB. As a 248 MB single file, the launcher lost about 740 ms per click before any of its code ran. [ADR-004](adr/004-resident-launcher.md) has the measurements.
+
+Publishing the activator needs the **Desktop development with C++** workload of Visual Studio or its Build Tools, because Native AOT uses their linker. Building and testing do not. The activator sets its own `RuntimeFrameworkVersion`, so raise it when a .NET security update comes out. NuGet reports known vulnerabilities as NU1903, which fails the build. Update the version instead of suppressing the warning.
 
 ## Running
 
@@ -71,6 +76,22 @@ dotnet run --project src/TaskbarFolders.Launcher -- --pin-mode --group-id <id>
 ```
 
 The launcher accepts `--group-id <value>` and the `--pin-mode` flag; unrecognised arguments are ignored. Without `--group-id` it falls back to the AppUserModelID Windows assigned the process, which is how a pinned tile starts it.
+
+`dotnet run` starts the WPF launcher directly. Without `--resident` it exits when the popup closes, so it never locks build output. To test the background launcher, publish it and use the activator:
+
+```powershell
+./publish/Launcher/TaskbarFolders.Launcher.exe --resident
+```
+
+```powershell
+./publish/Launcher/TaskbarFolders.Launcher.exe --group-id <id>
+```
+
+```powershell
+./publish/Launcher/TaskbarFolders.Launcher.exe --stop-host
+```
+
+Always stop the host afterwards, because it locks the published files. In scripts, do not start the activator with `Start-Process -Wait`. That also waits for the processes it starts, so it never returns while the host is running.
 
 A dev run uses your real `%APPDATA%\TaskbarFolders`, so groups you create while debugging are the same ones the installed build sees.
 

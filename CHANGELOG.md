@@ -7,9 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Background launcher, on by default.** It keeps the popup code loaded between clicks and uses about 50 MB of memory when idle. During a series of clicks it can briefly grow to about 115 MB, and then releases the unused memory again. It starts at sign-in or with the first click, never runs with administrator rights, and can be turned off with **Open groups instantly** in Settings. Existing pins need no change, because tiles still start the same file.
+
 ### Performance
 
-- **Groups open about three times faster.** Measured from process start to the first visible pixel, the median on the reference machine drops from 1264 ms to about 410 ms. Most of the old time was spent before any launcher code ran: Windows delays process creation in proportion to executable size (about 3.2 ms per MB, reproduced by appending unused bytes to a small executable), and the launcher was a 248 MB single file. It now ships as a small executable next to its DLLs. The popup also renders in software, because creating a Direct3D device cost about 100 ms for one small static window.
+- **Groups open almost immediately.** From process start, the popup now responds after 35 ms and is fully drawn after 69 ms. Version 0.4.10 took 1213 ms and 1424 ms. These are medians on the reference machine. They leave out the time Explorer needs to start the shortcut, and need the background launcher to be running already.
+- **The cause was the size of the executable.** Windows delays process creation in proportion to file size, by about 3.2 ms per MB. Appending unused bytes to a small executable reproduced it. The launcher was a 248 MB single file, which cost about 740 ms per click before any of its code ran. Tiles now start a 1.2 MB native activator that passes the click on. The reasoning is in [ADR-004](docs/adr/004-resident-launcher.md).
+- **Clicks without the background launcher are about three times faster too.** The median time to the first pixel drops from 1264 ms to about 410 ms. The launcher now ships as a folder and draws its popup in software, which saves about 100 ms of Direct3D start-up.
+
+### Changed
+
+- **A slow app no longer freezes the popup.** Apps now start on their own thread. With a background launcher, a UAC prompt or an unreachable network path would otherwise have blocked every tile.
+- **Setup checks for running launchers before it changes anything.** It stops your background launcher, and cancels with a clear message if another user's launcher is still using the files.
 
 ### Removed
 
@@ -23,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 
+- CI now publishes the shipped layout and compiles the installer on every push and pull request. Before, errors in either only surfaced in the release workflow, after the tag had been pushed. CI and releases both use `scripts/publish.ps1`, which fails if the activator is larger than 5 MB.
+- The activator uses .NET runtime 8.0.34. The SDK's default, 8.0.26, contains CVE-2026-111497 in its Brotli decoder. Nothing in the activator decodes Brotli, but NuGet rightly rejects the affected package.
 - The test suite no longer opens Explorer windows. Three pin tests started a real `explorer.exe` for a temporary file they then deleted, so each full run left three windows on the desktop. Opening Explorer now goes through `IFileRevealer`, which the tests mock, and they also verify that the fallback is requested.
 - The XML documentation rule is enforced rather than asserted. `.editorconfig` set `CS1591` to `warning`, but no project generated a documentation file, so the compiler never emitted the diagnostic and two documents claimed an enforcement that did not exist. `Directory.Build.props` now generates one for the `src` projects; the three test projects switch it off, where xUnit's public classes would demand hundreds of comments that document nothing. No documentation had to be written — all 349 publicly visible declarations in `src` already had it. Proven both ways: an undocumented public member fails the build, and removing a test project's opt-out produces 268 errors.
 - `CONTRIBUTING.md` now says which commit trailers are unwanted, which it never did — the rule lived only in the internal notes, where a contributor could not be expected to find it, and was worded broadly enough to read as a ban on crediting human co-authors. It is not: tools are not co-authors, people are.

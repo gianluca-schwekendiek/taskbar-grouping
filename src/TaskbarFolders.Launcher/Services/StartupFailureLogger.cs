@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Globalization;
-using System.IO;
-using System.Text;
-using TaskbarFolders.Shared.Configuration;
 using TaskbarFolders.Shared.Logging;
 
 namespace TaskbarFolders.Launcher.Services;
@@ -30,34 +26,6 @@ internal static class StartupFailureLogger
     /// <param name="exception">Original failure, if any; logged with full stack.</param>
     internal static void Log(string message, Exception? exception = null)
     {
-        try
-        {
-            var directory = new AppDataPathProvider().LogsDirectory;
-            Directory.CreateDirectory(directory);
-
-            var builder = new StringBuilder();
-            builder.Append(DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-            builder.Append(" [Error] ");
-            builder.Append(typeof(App).FullName);
-            builder.Append(": ");
-            builder.Append(message);
-            if (exception is not null)
-            {
-                builder.AppendLine();
-                builder.Append(exception);
-            }
-            builder.AppendLine();
-
-            var today = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var file = Path.Combine(directory, $"launcher-{today}.log");
-
-            // Other launcher instances append to the same daily file; the appender retries
-            // a sharing violation instead of losing the line.
-            LogFileAppender.TryAppend(file, builder.ToString());
-        }
-        catch (Exception)
-        {
-            // Swallow by design — see method summary.
-        }
+        LauncherFailureLog.Write(typeof(App).FullName!, message, exception);
     }
 }

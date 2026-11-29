@@ -37,6 +37,7 @@ One group.
 
 | Property | Type | Default |
 |---|---|---|
+| `KeepLauncherRunning` | `bool` | `true` |
 | `AutoStart` | `bool` | `false` |
 | `Theme` | `ThemePreference` | `System` |
 | `PopupPosition` | `PopupPositionPreference` | `Auto` |
@@ -91,6 +92,20 @@ The four `Get…` methods validate the group id against `^[A-Za-z0-9._-]{1,96}$`
 ### Logging
 
 `FileLoggerProvider` writes one file per day per process kind (`manager-<date>.log`, `launcher-<date>.log`), at `Information` and above, and prunes files older than 14 days on a background task. Line format is `<ISO-8601 UTC> [<Level>] <Category>: <message>`, with the exception on the following line.
+
+### Activation
+
+Shared by the activator and the WPF launcher. None of it depends on Windows.
+
+| Type | Purpose |
+|---|---|
+| [`ActivationPlan`](../src/TaskbarFolders.Shared/Activation/ActivationPlan.cs) | `Create(args, aumid, isElevated, isSetupRunning)` decides what the activator does |
+| [`HostEndpoint`](../src/TaskbarFolders.Shared/Activation/HostEndpoint.cs) | Window title and mutex name of a host, derived from its path; also the shipped folder layout and the Setup mutex name |
+| [`HostProtocol`](../src/TaskbarFolders.Shared/Activation/HostProtocol.cs) | Encodes the `WM_COPYDATA` request, and validates it when decoding |
+| [`CommandLineParser`](../src/TaskbarFolders.Shared/Activation/CommandLineParser.cs) | Reads `--group-id <value>`, `--pin-mode`, `--resident` and `--stop-host`; ignores other arguments |
+| [`GroupAumid`](../src/TaskbarFolders.Shared/Activation/GroupAumid.cs) | Converts between group ids and AppUserModelIDs |
+
+`AppDataPathProvider.IsValidGroupId(groupId)` checks an id without throwing. In `TaskbarFolders.Shared.Logging`, `LogFileAppender.TryAppend` appends to a log file that several processes share, and `LauncherFailureLog.Write` records a failure without dependency injection. Neither throws on I/O or access errors.
 
 ## TaskbarFolders.Core
 
@@ -154,7 +169,7 @@ public sealed record GroupShortcutRequest(
     string ShortcutPath);
 ```
 
-#### [`GroupAumid`](../src/TaskbarFolders.Core/Shortcuts/GroupAumid.cs)
+#### [`GroupAumid`](../src/TaskbarFolders.Shared/Activation/GroupAumid.cs) (in `TaskbarFolders.Shared`)
 
 ```csharp
 public const string Prefix = "TaskbarFolders.Group.";
@@ -204,6 +219,10 @@ string? TryResolve();
 
 Probes side-by-side, sibling-folder and development layouts in that order, logging every probed path when none match.
 
+#### [`ILauncherHostService`](../src/TaskbarFolders.Manager/Services/ILauncherHostService.cs)
+
+`ApplyAsync(bool keepRunning, …)` adds or removes the sign-in entry through `IRunKey`, then starts or stops the background launcher. It logs failures instead of throwing them, and does nothing in a development tree.
+
 #### [`IFileRevealer`](../src/TaskbarFolders.Manager/Services/IFileRevealer.cs)
 
 `Reveal(string filePath)` opens the containing folder with the file selected. The default implementation, `ExplorerFileRevealer`, starts Windows Explorer. Tests must mock it, because the real one opens a window on every call.
@@ -233,12 +252,13 @@ Task<PinResult> PinAsync(string groupId, CancellationToken cancellationToken = d
 | Type | Purpose |
 |---|---|
 | [`LauncherOptions`](../src/TaskbarFolders.Launcher/Configuration/LauncherOptions.cs) | `sealed record LauncherOptions(string GroupId)` |
-| `CommandLineParser` | Parses `--group-id <value>` and the `--pin-mode` flag; unknown arguments are ignored |
 | [`ICursorAnchor`](../src/TaskbarFolders.Launcher/Services/ICursorAnchor.cs) | `Seed(Point)` / `Position` — the click position in **device pixels** |
 | [`ITaskbarPositionHelper`](../src/TaskbarFolders.Launcher/Services/ITaskbarPositionHelper.cs) | `ComputePlacement(Size popupSize, PopupPositionPreference)` returning a `PopupPlacement(double Left, double Top)` in DIPs |
 | [`TaskbarEdge`](../src/TaskbarFolders.Launcher/Services/TaskbarEdge.cs) | `Left`, `Top`, `Right`, `Bottom` |
-| [`IProcessLauncher`](../src/TaskbarFolders.Launcher/Services/IProcessLauncher.cs) | `bool Launch(string path, string? arguments)` |
+| [`IProcessLauncher`](../src/TaskbarFolders.Launcher/Services/IProcessLauncher.cs) | `Task<bool> LaunchAsync(string path, string? arguments)` — runs on its own STA thread and never blocks the caller |
 | `TaskbarPinRunner` | Drives the WinRT pin request in pin mode and maps the outcome to an exit code |
+| [`PopupPresenter`](../src/TaskbarFolders.Launcher/Services/PopupPresenter.cs) | `OpenAsync(groupId, anchor)` creates and shows a new popup; the latest request wins. `WarmUpAsync()` loads WPF ahead of the first click |
+| [`EnvironmentRefresher`](../src/TaskbarFolders.Launcher/Services/EnvironmentRefresher.cs) | `Refresh()` applies the user's current environment variables to the process |
 | `StartupFailureLogger` | Dependency-free, never-throwing logger for failure paths that occur before or instead of the DI graph |
 
 `ICursorAnchor` carries device pixels and `ComputePlacement` returns DIPs. That single conversion is the contract — see [ADR-003](adr/003-dpi-unit-contract.md).

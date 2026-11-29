@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+﻿using System.Threading.Tasks;
+using FluentAssertions;
 using TaskbarFolders.Launcher.Services;
 using Xunit;
 
@@ -10,21 +11,21 @@ public class ProcessLauncherTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Launch_ReturnsFalse_ForBlankPath(string? path)
+    public async Task Launch_ReturnsFalse_ForBlankPath(string? path)
     {
         var sut = new ProcessLauncher();
 
-        var ok = sut.Launch(path!, arguments: null);
+        var ok = await sut.LaunchAsync(path!, arguments: null);
 
         ok.Should().BeFalse();
     }
 
     [Fact]
-    public void Launch_ReturnsFalse_ForNonexistentExecutable()
+    public async Task Launch_ReturnsFalse_ForNonexistentExecutable()
     {
         var sut = new ProcessLauncher();
 
-        var ok = sut.Launch("C:/this/does/not/exist-xyz.exe", arguments: null);
+        var ok = await sut.LaunchAsync("C:/this/does/not/exist-xyz.exe", arguments: null);
 
         ok.Should().BeFalse("Process.Start with UseShellExecute throws Win32Exception for missing files; ProcessLauncher catches it");
     }
