@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 
+- `main` no longer requires linear history. `develop` contains merge commits from pull requests, and the rule does not allow them, so it could have blocked the fast-forward of `main` at the next release. Force-pushes and deletion are still blocked, and `build` is still required.
 - CI offers the compiled installer as a download for 3 days, so a real installation can be tested before merging. This applies to pull requests from this repository, except Dependabot's.
 - CI now publishes the shipped layout and compiles the installer on every push and pull request. Before, errors in either only surfaced in the release workflow, after the tag had been pushed. CI and releases both use `scripts/publish.ps1`, which fails if the activator is larger than 5 MB.
 - The activator uses .NET runtime 8.0.34. The SDK's default, 8.0.26, contains CVE-2026-111497 in its Brotli decoder. Nothing in the activator decodes Brotli, but NuGet rightly rejects the affected package.

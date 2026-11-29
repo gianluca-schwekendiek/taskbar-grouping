@@ -53,7 +53,7 @@ A tag containing a hyphen (`v0.5.0-rc1`) is published as a pre-release; anything
 
 After the release is verified, fast-forward `main` to the released commit — every release tag to date is contained in both branches.
 
-`main` requires the `build` check and linear history. A fast-forward from `develop` satisfies both: status checks attach to commits, so the run that already passed on `develop` counts for the same SHA on `main`.
+`main` requires the `build` check. A fast-forward from `develop` satisfies it: status checks attach to commits, so the run that already passed on `develop` counts for the same SHA on `main`. `main` does not require linear history, because pull requests can be merged into `develop` with a merge commit, and a fast-forward brings those commits to `main` too.
 
 ## What the workflow does
 
