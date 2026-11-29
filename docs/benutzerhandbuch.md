@@ -222,7 +222,7 @@ Keine Fehler, sondern bewusste oder noch offene Grenzen:
 
 - Gruppen lassen sich **nicht umbenennen**, Programme nicht umsortieren, Symbole nicht selbst wählen, Startparameter nicht setzen.
 - Das Aufklapp-Fenster hat **keine Tastaturbedienung**.
-- Das Aufklapp-Fenster richtet die Textfarbe nach Ihrem Windows-Erscheinungsbild, nicht nach dem Hintergrundbild. Seit v0.4.7 bekommen die Namen eine Kontur in der Gegenfarbe und bleiben dadurch in jedem Fall lesbar — auf einem gleich hellen Hintergrund wirken sie allerdings umrandet statt gestochen scharf.
+- Das Aufklapp-Fenster richtet die Textfarbe nach Ihrem Windows-Erscheinungsbild, nicht nach dem Hintergrundbild. Seit v0.4.7 bekommen die Namen eine Kontur in der Gegenfarbe und bleiben dadurch in jedem Fall lesbar — auf einem gleich hellen Hintergrund wirken sie allerdings umrandet statt gestochen scharf. In v0.4.7 bis v0.4.10 funktionierte das im dunklen Erscheinungsbild nicht: Die Namen waren schwarz auf schwarzer Kontur. Wenn Sie das sehen, aktualisieren Sie das Programm.
 - Es gibt **keine ARM64-Fassung**.
 - Nichts hindert daran, den Manager **zweimal gleichzeitig** zu starten. Die zweite Instanz kann Änderungen der ersten überschreiben.
 - Das **Löschen einer Gruppe entfernt ihre Kachel nicht**.
