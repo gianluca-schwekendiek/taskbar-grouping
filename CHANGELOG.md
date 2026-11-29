@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Popup height grows with the launch-failure strip.** When a launch failed, the red error strip docked to the bottom of the popup without changing `Window.Height`, so it stole space from the fixed 96 px tiles and clipped the bottom row. Height now comes from measuring the popup chrome, clamped to `MinHeight`/`MaxHeight`, and placement is refreshed so the taller popup still clears the taskbar.
+- **Popup labels are readable in dark mode.** The app names rendered black in both themes, and since v0.4.7 gave them a black halo in dark mode, that meant black on black. The theme colour was set on the popup's root and expected to reach the labels by inheritance, but the tiles in between are buttons, and WPF's built-in button style sets its own foreground, which outranks an inherited one — the cause v0.4.7 fixed in the Manager but not here. The tile style now sets the theme foreground itself: `#F0F0F0` in dark mode, `#1A1A1A` in light mode instead of pure black. Dark-mode labels over a very light wallpaper are now light text with a dark outline, so they look less crisp there than the black did; that is the known limitation in `docs/troubleshooting.md`.
 
 ### Internal
 

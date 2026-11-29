@@ -55,6 +55,11 @@
         </Storyboard>
 
         <Style x:Key="AppTileButton" TargetType="Button">
+            <!-- Required, although ChromeRoot already sets TextElement.Foreground: WPF's
+                 built-in Button style sets Foreground to the system control text colour, and
+                 a theme-style setter outranks inheritance. Without this the labels are black
+                 in both themes, which in Dark means black text on a black halo. -->
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundDefault}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="8" />
