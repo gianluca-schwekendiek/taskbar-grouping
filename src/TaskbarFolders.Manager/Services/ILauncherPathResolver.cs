@@ -12,4 +12,11 @@ public interface ILauncherPathResolver
     /// inline error rather than crashing the save flow.
     /// </summary>
     string? TryResolve();
+
+    /// <summary>
+    /// Finds the WPF launcher behind the activator. Only the shipped layout has one; in a
+    /// development tree <see cref="TryResolve"/> already returns the WPF launcher.
+    /// </summary>
+    /// <returns>Full path of the WPF launcher, or <see langword="null"/> outside the shipped layout.</returns>
+    string? TryResolveHost();
 }

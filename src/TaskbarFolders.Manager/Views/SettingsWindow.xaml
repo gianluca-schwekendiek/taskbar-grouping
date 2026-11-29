@@ -53,10 +53,11 @@
                       ItemsSource="{Binding Source={StaticResource PopupPositionValues}}"
                       Margin="0,0,0,16" />
 
+            <CheckBox IsChecked="{Binding KeepLauncherRunning}" Content="Open groups instantly (keeps a small process running)" Margin="0,0,0,12" />
             <CheckBox IsChecked="{Binding AutoStart}" Content="Start TaskbarFolders Manager when Windows starts" />
 
             <TextBlock Margin="0,16,0,0" Foreground="{DynamicResource ForegroundSubtle}" FontSize="11" TextWrapping="Wrap">
-                Auto-start writes a per-user entry to
+                Both options start a program when you sign in, using per-user entries in
                 HKCU\Software\Microsoft\Windows\CurrentVersion\Run — no administrator rights required.
             </TextBlock>
         </StackPanel>

@@ -12,7 +12,9 @@ namespace TaskbarFolders.Manager.Tests.ViewModels;
 
 public class SettingsViewModelTests
 {
-    private static SettingsViewModel CreateSut(
+    private readonly Mock<ILauncherHostService> _launcherHost = new();
+
+    private SettingsViewModel CreateSut(
         AppSettings stored,
         bool autoStartEnabled,
         out Mock<IAppSettingsStore> storeMock,
@@ -30,7 +32,8 @@ public class SettingsViewModelTests
 
         themeMock = new Mock<IThemeService>();
 
-        return new SettingsViewModel(storeMock.Object, autoMock.Object, themeMock.Object);
+        return new SettingsViewModel(
+            storeMock.Object, autoMock.Object, themeMock.Object, _launcherHost.Object);
     }
 
     [Fact]
@@ -109,6 +112,24 @@ public class SettingsViewModelTests
         store.Verify(s => s.SaveAsync(It.Is<AppSettings>(x => !x.AutoStart), It.IsAny<CancellationToken>()), Times.Once);
         autoStart.Verify(a => a.Disable(), Times.Once);
         autoStart.Verify(a => a.Enable(), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveAsync_StoresAndAppliesKeepLauncherRunning(bool keepRunning)
+    {
+        // Save builds a new AppSettings, so a value it forgets silently resets to its default.
+        var sut = CreateSut(
+            new AppSettings { KeepLauncherRunning = keepRunning },
+            autoStartEnabled: false, out var store, out _, out _);
+        await sut.LoadAsync();
+
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        store.Verify(s => s.SaveAsync(
+            It.Is<AppSettings>(x => x.KeepLauncherRunning == keepRunning), It.IsAny<CancellationToken>()), Times.Once);
+        _launcherHost.Verify(h => h.ApplyAsync(keepRunning, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

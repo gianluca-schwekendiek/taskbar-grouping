@@ -34,6 +34,20 @@ public class LauncherProcessPinServiceTests
         runner.Verify(r => r.RunAndWaitAsync(It.IsAny<ProcessStartInfo>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task PinAsync_StartsTheWpfLauncherDirectly_WhenThereIsAnActivator()
+    {
+        var (sut, resolver, runner) = CreateSut();
+        resolver.Setup(r => r.TryResolveHost()).Returns(@"C:\fake\Host\Launcher.exe");
+
+        await sut.PinAsync("g");
+
+        runner.Verify(r => r.RunAndWaitAsync(
+            It.Is<ProcessStartInfo>(info => info.FileName == @"C:\fake\Host\Launcher.exe"),
+            It.IsAny<TimeSpan>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Theory]
     [InlineData(0, PinResult.Success)]
     [InlineData(1, PinResult.UserDenied)]
