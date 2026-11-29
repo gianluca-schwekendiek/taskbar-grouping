@@ -124,3 +124,19 @@ jobs:
             src/TaskbarFolders.Manager/bin/Release/
             src/TaskbarFolders.Launcher/bin/Release/
           retention-days: 3
+
+      # For testing a real installation before merging. Only for pull requests from this
+      # repository, because each copy takes up more than 100 MB of artifact storage. The
+      # installer is already compressed, so compressing it again would only take time.
+      - name: Upload installer for testing
+        if: >-
+          github.event.pull_request.head.repo.full_name == github.repository
+          && github.actor != 'dependabot[bot]'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-for-testing
+          path: installer/Output/TaskbarFolders-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

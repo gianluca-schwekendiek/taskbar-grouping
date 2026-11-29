@@ -77,6 +77,12 @@ The job needs `contents: write`; that is already configured.
 
 Both executables are self-contained and ReadyToRun-compiled, so each carries its own copy of an ahead-of-time compiled .NET runtime. That is where the size goes. Expect roughly this scale for any release; a sudden drop in either asset usually means a publish step silently produced a framework-dependent build.
 
+## Testing the installer before merging
+
+For pull requests from a branch in this repository, except Dependabot's, CI uploads the compiled installer as `installer-for-testing`. To download it, open the CI run on the **Actions** tab, scroll to **Artifacts** and extract the ZIP. You need to be signed in to GitHub. The download is deleted after 3 days; run CI again to get a new one. The upload step cannot fail the build, so if the download is missing, check that step's log.
+
+The installer still has the version number from `setup.iss`, so it can show the same version as the latest release. It replaces the installed version. Use it only for testing and never publish it, because release assets come only from `release.yml`. It does not replace the smoke test below.
+
 ## After tagging, before announcing
 
 The tag and the assets exist before anyone has confirmed they work. **Install the result and use it.**
