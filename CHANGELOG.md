@@ -7,13 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.5.0-rc1] - 2026-11-29
-
-**This is a pre-release for testing. The latest stable release is v0.4.10.**
+## [0.5.0] - 2026-11-29
 
 Groups now open almost immediately. A small background launcher handles the clicks. It is on by default and can be turned off in Settings. This release also makes the popup labels readable in dark mode.
 
-Tested by hand on one machine, with installers from CI: upgrading from 0.4.10, reinstalling while the background launcher runs, closing a popup by clicking outside it, Win+number, pinning a group, and dark-mode labels.
+The program code is the same as in 0.5.0-rc1. Tested by hand on one machine:
+
+- **With installers from CI, before rc1:** upgrading from 0.4.10, reinstalling while the background launcher runs, closing a popup by clicking outside it, Win+number, pinning a group, and dark-mode labels.
+- **With the rc1 installer:** installing it while the background launcher runs, and opening groups.
 
 Not tested yet:
 
@@ -22,7 +23,7 @@ Not tested yet:
 - uninstalling, including recovery from an interrupted in-use check
 - other user accounts
 - the portable ZIP
-- the release installer itself, because the tests used installers from earlier CI runs
+- the 0.5.0 installer itself
 
 The settings screenshot still shows the removed animation setting. The README animation still shows the old dark-mode labels.
 
@@ -63,6 +64,10 @@ The settings screenshot still shows the removed animation setting. The README an
 - The XML documentation rule is enforced rather than asserted. `.editorconfig` set `CS1591` to `warning`, but no project generated a documentation file, so the compiler never emitted the diagnostic and two documents claimed an enforcement that did not exist. `Directory.Build.props` now generates one for the `src` projects; the three test projects switch it off, where xUnit's public classes would demand hundreds of comments that document nothing. No documentation had to be written — all 349 publicly visible declarations in `src` already had it. Proven both ways: an undocumented public member fails the build, and removing a test project's opt-out produces 268 errors.
 - `CONTRIBUTING.md` now says which commit trailers are unwanted, which it never did — the rule lived only in the internal notes, where a contributor could not be expected to find it, and was worded broadly enough to read as a ban on crediting human co-authors. It is not: tools are not co-authors, people are.
 - The popup's effective ceiling — eight rows, 24 apps at three columns, and no scrolling past it — is recorded as a known limitation and tracked as an issue, rather than left for a user to discover by losing tiles.
+
+## [0.5.0-rc1] - 2026-11-29
+
+Pre-release of 0.5.0 with the same program code. Its [release page](https://github.com/gianluca-schwekendiek/taskbar-grouping/releases/tag/v0.5.0-rc1) lists what had been tested at that point.
 
 ## [0.4.10] - 2026-09-03
 
@@ -368,7 +373,8 @@ First functional release. Everything described in the README is implemented and 
 - Full documentation: README, Contributing Guide, Architecture, User Guide, Developer Guide
 - MIT License
 
-[Unreleased]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.5.0-rc1...HEAD
+[Unreleased]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.10...v0.5.0
 [0.5.0-rc1]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.10...v0.5.0-rc1
 [0.4.10]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.9...v0.4.10
 [0.4.9]: https://github.com/gianluca-schwekendiek/taskbar-grouping/compare/v0.4.8...v0.4.9

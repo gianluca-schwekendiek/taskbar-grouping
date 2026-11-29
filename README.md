@@ -6,7 +6,7 @@
 
 **macOS-style app folders for the Windows 11 taskbar.** Group related apps behind a single pinned tile; click it and they fan out in a popup anchored to the tile.
 
-> **Status:** v0.5.0-rc1 is a pre-release for testing. The latest stable release is [v0.4.10](https://github.com/gianluca-schwekendiek/taskbar-grouping/releases/tag/v0.4.10), in active use. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+> **Status:** v0.5.0, in active use. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 <p align="center">
   <img src="assets/screenshots/tbgroup.gif" alt="Clicking a pinned group tile opens the popup and launches an app" width="420">
