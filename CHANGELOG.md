@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The popup moves again, without making you wait.** It grows from 97 % out of the tile that was clicked in 120 ms and fades out in 100 ms when it closes. Unlike the fade-in removed in 0.5.0, it is fully opaque and clickable from its first frame. Hovering over a tile fades its highlight in and lifts the icon slightly; leaving fades it out more slowly. Pressing a tile pushes it in, and it springs back on release. While the popup fades out it ignores clicks, so a second click cannot start another app.
+- **Animations follow Windows' "Animation effects" setting.** With it off, the popup opens and closes instantly and the tiles do not move; the hover highlight switches on and off as before.
+
+### Internal
+
+- Only `RenderTransform` and `Opacity` are animated, so no animation causes a layout pass. The popup renders in software into a layered window, which redraws and copies every animated frame on the CPU; every duration therefore stays at or below 250 ms.
+- `PopupPlacement` gains `Origin`, the point on the edge facing the taskbar and level with the click that the popup grows out of.
+- The theme dictionary test no longer requires a theme to define a key the popup defines in its own resources.
+
 ## [0.5.0] - 2026-11-29
 
 Groups now open almost immediately. A small background launcher handles the clicks. It is on by default and can be turned off in Settings. This release also makes the popup labels readable in dark mode.

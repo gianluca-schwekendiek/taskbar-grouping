@@ -34,8 +34,11 @@ public sealed class ThemeDictionaryTests
     public void EveryThemeDictionary_DefinesTheKeysThePopupConsumes(string themeFile)
     {
         var defined = KeysIn(themeFile);
-        var referenced = DynamicResourceKeysIn(
-            Path.Combine(FindRepoRoot(), "src", "TaskbarFolders.Launcher", "Views", "PopupWindow.xaml"));
+        var popup = Path.Combine(FindRepoRoot(), "src", "TaskbarFolders.Launcher", "Views", "PopupWindow.xaml");
+
+        // A key the window defines in its own resources (the tile template it swaps when
+        // animations are off) resolves there first and is not the theme's to provide.
+        var referenced = DynamicResourceKeysIn(popup).Except(KeysDefinedIn(popup)).ToList();
 
         referenced.Should().NotBeEmpty("the popup is expected to resolve themed brushes");
         referenced.Except(defined).Should().BeEmpty($"{themeFile} must define every resource the popup resolves");
@@ -52,7 +55,10 @@ public sealed class ThemeDictionaryTests
     }
 
     private static IReadOnlyCollection<string> KeysIn(string fileName) =>
-        XDocument.Load(Path.Combine(FindRepoRoot(), "src", "TaskbarFolders.Launcher", "Themes", fileName))
+        KeysDefinedIn(Path.Combine(FindRepoRoot(), "src", "TaskbarFolders.Launcher", "Themes", fileName));
+
+    private static IReadOnlyCollection<string> KeysDefinedIn(string path) =>
+        XDocument.Load(path)
             .Descendants()
             .Select(e => e.Attribute(_xamlNamespace + "Key")?.Value)
             .Where(v => v is not null)

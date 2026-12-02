@@ -253,7 +253,7 @@ Task<PinResult> PinAsync(string groupId, CancellationToken cancellationToken = d
 |---|---|
 | [`LauncherOptions`](../src/TaskbarFolders.Launcher/Configuration/LauncherOptions.cs) | `sealed record LauncherOptions(string GroupId)` |
 | [`ICursorAnchor`](../src/TaskbarFolders.Launcher/Services/ICursorAnchor.cs) | `Seed(Point)` / `Position` — the click position in **device pixels** |
-| [`ITaskbarPositionHelper`](../src/TaskbarFolders.Launcher/Services/ITaskbarPositionHelper.cs) | `ComputePlacement(Size popupSize, PopupPositionPreference)` returning a `PopupPlacement(double Left, double Top)` in DIPs |
+| [`ITaskbarPositionHelper`](../src/TaskbarFolders.Launcher/Services/ITaskbarPositionHelper.cs) | `ComputePlacement(Size popupSize, PopupPositionPreference)` returning a `PopupPlacement(double Left, double Top)` in DIPs. Its `Point Origin` (relative, 0–1, default bottom centre) is where the popup grows out of: on the edge facing the taskbar, level with the click |
 | [`TaskbarEdge`](../src/TaskbarFolders.Launcher/Services/TaskbarEdge.cs) | `Left`, `Top`, `Right`, `Bottom` |
 | [`IProcessLauncher`](../src/TaskbarFolders.Launcher/Services/IProcessLauncher.cs) | `Task<bool> LaunchAsync(string path, string? arguments)` — runs on its own STA thread and never blocks the caller |
 | `TaskbarPinRunner` | Drives the WinRT pin request in pin mode and maps the outcome to an exit code |
