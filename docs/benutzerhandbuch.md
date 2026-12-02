@@ -149,6 +149,8 @@ Klicken Sie auf die angeheftete Kachel. Neben der Taskleiste öffnet sich ein Fe
 - **Lässt sich ein Programm nicht starten**, bleibt das Fenster offen und zeigt einen roten Hinweis mit dem Namen.
 - **Klick daneben** schließt das Fenster.
 
+Das Fenster wächst kurz aus der angeklickten Kachel heraus und blendet beim Schließen aus. Es ist vom ersten Moment an vollständig gezeichnet und anklickbar, die Animation lässt Sie also nie warten. Fahren Sie mit der Maus über ein Symbol, wird es hervorgehoben und leicht angehoben; beim Klicken gibt es kurz nach. All das folgt der Windows-Einstellung **Animationseffekte** (Barrierefreiheit → Visuelle Effekte): Ist sie ausgeschaltet, öffnet und schließt sich das Fenster sofort, und die Symbole bewegen sich nicht.
+
 Das Fenster hat keine Tastaturbedienung: `Esc` schließt es nicht, und beim Öffnen ist kein Symbol vorausgewählt. Klicken Sie daneben, um es zu schließen.
 
 ## Gruppen ändern und löschen

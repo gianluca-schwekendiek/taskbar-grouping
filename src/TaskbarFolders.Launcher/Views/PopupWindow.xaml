@@ -19,6 +19,168 @@
         Deactivated="OnDeactivated"
         d:DataContext="{d:DesignInstance Type=vm:PopupViewModel}">
     <Window.Resources>
+        <!-- Tile motion. Every animation here moves RenderTransform or Opacity only, so none of
+             them triggers a layout pass, and none of them delays anything: the tile is fully
+             drawn and clickable from the first frame. The process renders in software and the
+             window is layered, so each animated frame is redrawn on the CPU and copied as a
+             whole — which is why every duration stays at or below 250 ms. -->
+        <!-- The key the tile style resolves. PopupWindow replaces it with StaticTileTemplate
+             when animations are off. -->
+        <ControlTemplate x:Key="TileTemplate" TargetType="Button">
+            <Border x:Name="Root"
+                    Background="{TemplateBinding Background}"
+                    CornerRadius="8"
+                    RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <ScaleTransform />
+                </Border.RenderTransform>
+                <Grid>
+                    <Border x:Name="HoverFill"
+                            CornerRadius="8"
+                            Background="{DynamicResource TileHoverBackground}"
+                            Opacity="0" />
+                    <ContentPresenter x:Name="Content"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      RenderTransformOrigin="0.5,0.5">
+                        <ContentPresenter.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform />
+                                <TranslateTransform />
+                            </TransformGroup>
+                        </ContentPresenter.RenderTransform>
+                    </ContentPresenter>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <!-- Hover: the highlight fades in and the icon lifts. Leaving is slower than
+                     entering, so sweeping across the grid leaves a short trail. -->
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="HoverFill"
+                                                 Storyboard.TargetProperty="Opacity"
+                                                 To="1" Duration="0:0:0.1" />
+                                <DoubleAnimation Storyboard.TargetName="Content"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                 To="1.06" Duration="0:0:0.12">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Content"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                 To="1.06" Duration="0:0:0.12">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Content"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                                 To="-2" Duration="0:0:0.12">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="HoverFill"
+                                                 Storyboard.TargetProperty="Opacity"
+                                                 To="0" Duration="0:0:0.2" />
+                                <DoubleAnimation Storyboard.TargetName="Content"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                 To="1" Duration="0:0:0.2">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Content"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                 To="1" Duration="0:0:0.2">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Content"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                                 To="0" Duration="0:0:0.2">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+
+                <!-- Press: the whole tile dips, then springs back past its size and settles. -->
+                <Trigger Property="IsPressed" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Root"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                 To="0.94" Duration="0:0:0.08" />
+                                <DoubleAnimation Storyboard.TargetName="Root"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                 To="0.94" Duration="0:0:0.08" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Root"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                 To="1" Duration="0:0:0.25">
+                                    <DoubleAnimation.EasingFunction>
+                                        <BackEase EasingMode="EaseOut" Amplitude="0.4" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Root"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                 To="1" Duration="0:0:0.25">
+                                    <DoubleAnimation.EasingFunction>
+                                        <BackEase EasingMode="EaseOut" Amplitude="0.4" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- Used when Windows' "Animation effects" setting is off: the same tile, with the
+             highlight switched on and off instead of faded, and no movement at all. -->
+        <ControlTemplate x:Key="StaticTileTemplate" TargetType="Button">
+            <Border x:Name="Root"
+                    Background="{TemplateBinding Background}"
+                    CornerRadius="8">
+                <Grid>
+                    <Border x:Name="HoverFill"
+                            CornerRadius="8"
+                            Background="{DynamicResource TileHoverBackground}"
+                            Opacity="0" />
+                    <ContentPresenter x:Name="Content"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="HoverFill" Property="Opacity" Value="1" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
         <Style x:Key="AppTileButton" TargetType="Button">
             <!-- Required, although ChromeRoot already sets TextElement.Foreground: WPF's
                  built-in Button style sets Foreground to the system control text colour, and
@@ -29,35 +191,27 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="8" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Root"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource TileHoverBackground}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <!-- Dynamic so PopupWindow can swap the template before the tiles are built. Swap
+                 the entry itself: a StaticResource alias to either template, inside this same
+                 dictionary, resolved to a third template that matched neither. -->
+            <Setter Property="Template" Value="{DynamicResource TileTemplate}" />
         </Style>
     </Window.Resources>
 
     <!-- Layout-only Border: keeps Padding + TextElement.Foreground inheritance but paints nothing.
          AllowsTransparency on the Window plus Brushes.Transparent here means only the icons (and
          the per-tile hover highlight) are visible — the popup chrome disappears entirely.
-         Fully opaque from the first frame on purpose: there is no open animation, because
-         fading in from nothing delayed the moment the popup could be used. -->
+         Fully opaque from the first frame on purpose: the open animation only scales from
+         97 %, because fading in from nothing delayed the moment the popup could be used
+         (removed in v0.5.0). The transform sits here and not on the Window, which accepts
+         only identity transforms. PopupWindow animates it. -->
     <Border x:Name="ChromeRoot"
             Background="Transparent"
             Padding="12"
             TextElement.Foreground="{DynamicResource ForegroundDefault}">
+        <Border.RenderTransform>
+            <ScaleTransform x:Name="ChromeScale" />
+        </Border.RenderTransform>
         <Grid>
             <!-- Inline error state for missing/empty group — gets its own backdrop so the text
                  stays readable against any wallpaper now that the popup chrome is gone. -->

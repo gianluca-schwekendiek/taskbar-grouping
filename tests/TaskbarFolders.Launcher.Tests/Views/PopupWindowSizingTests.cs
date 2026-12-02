@@ -193,10 +193,14 @@ public sealed class PopupWindowSizingTests
             .Setup(h => h.ComputePlacement(It.IsAny<Size>(), It.IsAny<PopupPositionPreference>()))
             .Returns(new PopupPlacement(-32000, -32000));
 
+        // Animations off: these tests check sizing and the immediate close, and must not
+        // depend on the animation setting of the machine that runs them.
+        // PopupWindowMotionTests covers the animated paths.
         var window = new PopupWindow(
             viewModel,
             positionHelper.Object,
-            new AppSettings());
+            new AppSettings(),
+            animate: false);
 
         // Shown deliberately. An ItemsControl only realises its containers inside a real
         // layout pass, and without one the tile grid measures to nothing — which is the

@@ -92,6 +92,8 @@ Click the pinned tile. A popup opens next to the taskbar, anchored near the tile
 - **If a launch fails**, the popup stays open and shows an error strip naming the app.
 - **Click anywhere else** to dismiss the popup.
 
+The popup grows briefly out of the tile you clicked and fades out when it closes. It is fully drawn and can be clicked from the first moment, so the animation never makes you wait. Hovering over an icon highlights it and lifts it slightly, and pressing an icon pushes it in. All of this follows **Animation effects** in Windows Settings (Accessibility → Visual effects): with it turned off, the popup opens and closes instantly and the icons do not move.
+
 The popup has no keyboard shortcuts. Escape does not close it, and no icon is focused when it opens — click elsewhere to dismiss it.
 
 ## Editing and deleting groups

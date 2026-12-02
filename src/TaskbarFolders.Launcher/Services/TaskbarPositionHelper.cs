@@ -113,7 +113,31 @@ public sealed class TaskbarPositionHelper : ITaskbarPositionHelper
         left = Math.Max(monitorWorkArea.Left, Math.Min(left, monitorWorkArea.Right - popupSize.Width));
         top = Math.Max(monitorWorkArea.Top, Math.Min(top, monitorWorkArea.Bottom - popupSize.Height));
 
-        return new PopupPlacement(left, top);
+        return new PopupPlacement(left, top)
+        {
+            Origin = CalculateOrigin(popupSize, left, top, edge, clickAnchor),
+        };
+    }
+
+    /// <summary>
+    /// The point the popup grows out of: on the edge that faces the taskbar, level with the
+    /// click, so the popup appears to come out of the tile that was clicked. Computed after
+    /// clamping, so it stays on the popup even when the popup was pushed off the cursor.
+    /// </summary>
+    private static Point CalculateOrigin(Size popupSize, double left, double top, TaskbarEdge edge, Point clickAnchor)
+    {
+        var alongX = popupSize.Width > 0 ? Math.Clamp((clickAnchor.X - left) / popupSize.Width, 0, 1) : 0.5;
+        var alongY = popupSize.Height > 0 ? Math.Clamp((clickAnchor.Y - top) / popupSize.Height, 0, 1) : 0.5;
+
+        return edge switch
+        {
+            TaskbarEdge.Left => new Point(0, alongY),
+            TaskbarEdge.Right => new Point(1, alongY),
+
+            // Top or bottom taskbar: the side facing it is whichever the click lies beyond.
+            // That also covers the Above/Below preference placing the popup on the far side.
+            _ => new Point(alongX, clickAnchor.Y >= top + popupSize.Height / 2 ? 1 : 0),
+        };
     }
 
     private static Rect ToDips(Rect deviceRect, double dpiScale) => new(
