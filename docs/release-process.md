@@ -41,7 +41,12 @@ Then:
 - Run the Manager and exercise whatever the release changed. Unit tests do not click buttons.
 - **Exercise pin mode directly at least once**: `TaskbarFolders.Launcher.exe --pin-mode --group-id <id>`, then read `launcher-*.log`. Exit code 3 means the WinRT call threw and no pin is possible; the anchor diagnostic line must be present. Pin to taskbar was broken from v0.4.0 to v0.4.8 because nothing ever ran this path — the suite is headless and cannot reach WinRT.
 - Check `%APPDATA%\TaskbarFolders\logs\manager-*.log` afterwards. A warning or error line with no visible counterpart in the UI is a bug in its own right.
-- Make sure the documentation matches what is shipping. A release that changes behaviour and not the docs creates the next stale-documentation problem.
+- Make sure the documentation matches what is shipping. A release that changes behaviour and not the docs creates the next stale-documentation problem. Go through everything the release changed, not just the last pull request:
+  - the guides, `docs/architecture.md`, `docs/api-reference.md` and the README text;
+  - the Mermaid diagrams in the README and `docs/architecture.md`;
+  - every image in `assets/screenshots/`, including the README animation `tbgroup.gif`, retaken where the UI looks different.
+
+  The changelog section must not have to say that a screenshot or the animation is out of date. 0.5.0 and 0.5.1 shipped saying exactly that.
 
 ## Tagging
 
