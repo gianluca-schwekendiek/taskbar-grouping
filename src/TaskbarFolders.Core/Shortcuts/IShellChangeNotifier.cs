@@ -19,4 +19,17 @@ public interface IShellChangeNotifier
     /// </summary>
     /// <param name="path">Absolute path of the newly created file.</param>
     void NotifyCreate(string path);
+
+    /// <summary>
+    /// Tells the Shell that the icon file at <paramref name="iconPath"/> was rewritten, so
+    /// everything showing it, the pinned taskbar tile included, loads it again at once.
+    /// </summary>
+    /// <remarks>
+    /// The taskbar keeps a pinned tile's picture under the icon path it loaded it from and
+    /// does not look at the file again on its own: no change notification for the icon, the
+    /// shortcut or the pinned shortcut makes it reload. Only <c>SHUpdateImage</c> for that
+    /// path does, immediately.
+    /// </remarks>
+    /// <param name="iconPath">Absolute path of the rewritten icon file, or of an executable whose icon a tile shows; icon index 0.</param>
+    void NotifyImageChanged(string iconPath);
 }

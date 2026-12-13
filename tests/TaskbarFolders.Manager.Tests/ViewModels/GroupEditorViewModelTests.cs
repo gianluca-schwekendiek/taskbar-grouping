@@ -270,7 +270,8 @@ public class GroupEditorViewModelTests
             sut.Bind(new GroupListItemViewModel(new GroupConfig { Id = "g", GroupName = "g" }));
             await sut.PinToTaskbarCommand.ExecuteAsync(null);
 
-            syncService.Verify(s => s.SyncAsync(It.IsAny<GroupConfig>(), It.IsAny<CancellationToken>()), Times.Once);
+            // Once to create the missing shortcut, once after pinning to redraw the tile.
+            syncService.Verify(s => s.SyncAsync(It.IsAny<GroupConfig>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
             pinService.Verify(p => p.PinAsync("g", It.IsAny<CancellationToken>()), Times.Once);
             userConfirmation.Verify(u => u.Notify("Pinned", It.IsAny<string>()), Times.Once);
         }
@@ -280,6 +281,42 @@ public class GroupEditorViewModelTests
             {
                 Directory.Delete(tempBase, recursive: true);
             }
+        }
+    }
+
+    /// <summary>
+    /// Pinning a group that is already pinned leaves its tile blank, because the taskbar drops
+    /// its picture for the icon path. Only a successful pin syncs again, which writes the icon
+    /// under a new path and points the pinned shortcut at it.
+    /// </summary>
+    [Theory]
+    [InlineData(PinResult.Success, 1)]
+    [InlineData(PinResult.UserDenied, 0)]
+    [InlineData(PinResult.Unsupported, 0)]
+    [InlineData(PinResult.NotVerified, 0)]
+    [InlineData(PinResult.Error, 0)]
+    public async Task PinToTaskbar_SyncsAgain_OnlyAfterASuccessfulPin(PinResult result, int expectedSyncs)
+    {
+        var tempBase = Path.Combine(Path.GetTempPath(), "TaskbarFolders.PinSync." + Guid.NewGuid().ToString("N"));
+        var shortcutPath = Path.Combine(tempBase, "g.lnk");
+        Directory.CreateDirectory(tempBase);
+        File.WriteAllBytes(shortcutPath, [0x4C]);
+
+        try
+        {
+            var (sut, _, _, _, _, syncService, paths, _, pinService, _) = CreateSutWithCollaborators();
+            paths.Setup(p => p.GetGroupShortcutFile("g")).Returns(shortcutPath);
+            paths.Setup(p => p.ShortcutsDirectory).Returns(tempBase);
+            pinService.Setup(p => p.PinAsync("g", It.IsAny<CancellationToken>())).ReturnsAsync(result);
+
+            sut.Bind(new GroupListItemViewModel(new GroupConfig { Id = "g", GroupName = "g" }));
+            await sut.PinToTaskbarCommand.ExecuteAsync(null);
+
+            syncService.Verify(s => s.SyncAsync(It.IsAny<GroupConfig>(), It.IsAny<CancellationToken>()), Times.Exactly(expectedSyncs));
+        }
+        finally
+        {
+            Directory.Delete(tempBase, recursive: true);
         }
     }
 

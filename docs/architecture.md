@@ -88,6 +88,7 @@ This is not decoration. `TaskbarManager.RequestPinCurrentAppAsync` trusts the ca
 4. Those icons are composed into one image: one centred, two side by side, three in an iOS-style arrangement, four as a 2×2 grid.
 5. The composite is written as a multi-resolution PNG-in-ICO container (16/32/48/256 px) to `icons/<id>.ico`, again atomically.
 6. The `.lnk` is generated with the AUMID and icon reference described above, and the Start menu anchor is written and announced.
+7. The rewritten icon is announced with `SHUpdateImageW` for its path. The taskbar keeps a pinned tile's picture for that path and reloads it only on this call; no other change notification makes it look at the file again.
 
 If every icon extraction fails, sync stops before writing a shortcut rather than producing a group tile with no icon.
 
@@ -106,6 +107,8 @@ Two paths, both offered in the UI.
 | 5 | Reported as pinned, but no pinned shortcut carrying the group's AUMID was found |
 
 On codes 2 and 3 the Manager opens the shortcut folder so the user can pin manually.
+
+On code 0 the Manager waits half a second and announces the host and activator executables with `SHUpdateImageW`, then syncs the group once more. A freshly pinned tile first takes its picture from the pinning launcher's executable, which has no icon, so without this it shows a blank page.
 
 **Manual.** **Show shortcut…** opens Explorer with the group's `.lnk` selected, for a right-click → *Pin to taskbar*.
 

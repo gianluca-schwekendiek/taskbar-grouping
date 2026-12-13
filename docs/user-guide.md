@@ -98,7 +98,7 @@ The popup has no keyboard shortcuts. Escape does not close it, and no icon is fo
 
 ## Editing and deleting groups
 
-Select a group to add or remove apps; every change is saved as you make it, and the icon and shortcut are regenerated.
+Select a group to add or remove apps; every change is saved as you make it, and the icon and shortcut are regenerated. A pinned tile shows the new icon right away.
 
 To delete: right-click the group in the sidebar → **Delete group** → confirm. This removes the configuration, the generated icon and the shortcut.
 

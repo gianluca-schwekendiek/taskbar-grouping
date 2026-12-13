@@ -191,9 +191,10 @@ The read counterpart to `IShortcutGenerator`. Returns `null` â€” never throws â€
 
 ```csharp
 void NotifyCreate(string path);
+void NotifyImageChanged(string iconPath);
 ```
 
-Wraps `SHChangeNotify` so the shell notices a newly written Start menu shortcut. Without it a programmatic pin can silently fail to persist. The interface exists so call sites stay testable without executing native code.
+Wraps `SHChangeNotify` so the shell notices a newly written Start menu shortcut. Without it a programmatic pin can silently fail to persist. `NotifyImageChanged` calls `SHUpdateImageW` with the file path, so Explorer reloads every picture it took from that file, a pinned tile included. It is the only call that redraws a tile after its icon file was rewritten. The interface exists so call sites stay testable without executing native code.
 
 ### Interop
 

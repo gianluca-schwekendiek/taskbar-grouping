@@ -40,6 +40,18 @@ internal static class NativeMethods
         IntPtr dwItem1,
         IntPtr dwItem2);
 
+    /// <summary>
+    /// Tells every process that the image of an icon file changed. Carries the file path, not
+    /// just an index, because each process keeps its own system image list: an index from
+    /// this process means nothing to Explorer.
+    /// </summary>
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHUpdateImageW")]
+    public static extern void SHUpdateImage(string pszHashItem, int iIndex, uint uFlags, int iImageIndex);
+
+    /// <summary>Returns this process's system image list index for an icon, adding it if needed.</summary>
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "Shell_GetCachedImageIndexW")]
+    public static extern int Shell_GetCachedImageIndex(string pwszIconPath, int iIconIndex, uint uIconFlags);
+
     // --- user32 -----------------------------------------------------------
 
     /// <summary>Destroys an icon and frees any memory the icon occupied.</summary>
