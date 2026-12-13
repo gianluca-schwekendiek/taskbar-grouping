@@ -17,8 +17,12 @@ namespace TaskbarFolders.Launcher.Services;
 [SupportedOSPlatform("windows")]
 public sealed class TaskbarPositionHelper : ITaskbarPositionHelper
 {
-    /// <summary>Margin between the popup and the taskbar / screen edge, in device-independent pixels.</summary>
-    public const double Margin = 8.0;
+    /// <summary>
+    /// Distance between the popup window and the taskbar, in device-independent pixels. Zero:
+    /// the window touches the taskbar. The space between the taskbar and the tiles is the
+    /// popup's own transparent padding, so it scales with the display like the tiles do.
+    /// </summary>
+    public const double Margin = 0.0;
 
     private readonly ICursorAnchor _cursorAnchor;
 

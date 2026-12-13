@@ -177,7 +177,7 @@ The popup can be smoke-tested without clicking a tile: start the launcher with `
 Common starting points:
 
 - **Nothing generated after adding an app** — the launcher binary was not found. The resolver logs every path it probed at error level.
-- **Popup in the wrong place** — placement is DPI-sensitive; check that no value is converted twice.
+- **Popup in the wrong place** — placement is DPI-sensitive; check that no value is converted twice, and that the log has no `Launcher is not per-monitor DPI aware` warning. DPI awareness comes from `src/TaskbarFolders.Launcher/app.manifest`; never set it from code.
 - **Build fails on a warning** — that is `TreatWarningsAsErrors`; fix it rather than suppressing it.
 
 More symptom-driven detail in [troubleshooting.md](troubleshooting.md).

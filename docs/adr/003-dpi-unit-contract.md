@@ -20,7 +20,7 @@ The trap is that this class of bug is invisible on the developer's monitor if th
 
 Two ordering rules follow and are equally binding:
 
-- Per-monitor-V2 DPI awareness is enabled **before** the cursor position is captured, so the captured coordinates are genuinely physical rather than virtualised by the system.
+- Per-monitor-V2 DPI awareness is in effect **before** the cursor position is captured, so the captured coordinates are genuinely physical rather than virtualised by the system. It is declared in the launcher's `app.manifest`: calling `SetProcessDpiAwarenessContext` from `App.OnStartup` is too late, because WPF has fixed the awareness by then, and the call fails without an error. That is how the launcher ran system-aware from v0.2.0 until after v0.5.0 unnoticed; it surfaced only once the resident host outlived a scaling change.
 - Values are not pre-converted before being handed to the anchor, and DIP values are never passed into placement's Win32 parameters.
 
 ## Alternatives considered

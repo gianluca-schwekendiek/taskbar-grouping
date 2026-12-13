@@ -190,6 +190,56 @@ public class TaskbarPositionHelperTests
         (placement.Top + popup.Height).Should().BeLessOrEqualTo(workArea.Bottom);
     }
 
+    /// <summary>
+    /// The popup window touches the taskbar at every scale, on every edge. Asserted in device
+    /// pixels, without <see cref="TaskbarPositionHelper.Margin"/>, so a non-zero margin or a
+    /// unit mix-up fails here even though the tests above would follow it.
+    /// </summary>
+    [Theory]
+    [InlineData(TaskbarEdge.Bottom, 1.0)]
+    [InlineData(TaskbarEdge.Bottom, 1.25)]
+    [InlineData(TaskbarEdge.Bottom, 1.5)]
+    [InlineData(TaskbarEdge.Bottom, 1.75)]
+    [InlineData(TaskbarEdge.Bottom, 2.0)]
+    [InlineData(TaskbarEdge.Top, 1.5)]
+    [InlineData(TaskbarEdge.Left, 1.5)]
+    [InlineData(TaskbarEdge.Right, 1.5)]
+    public void Popup_TouchesTheTaskbar_AtEveryScale(TaskbarEdge edge, double scale)
+    {
+        const double monitorWidthPx = 2560;
+        const double monitorHeightPx = 1440;
+        var barPx = 48 * scale;
+        var (taskbarPx, workAreaPx) = edge switch
+        {
+            TaskbarEdge.Top => (new Rect(0, 0, monitorWidthPx, barPx), new Rect(0, barPx, monitorWidthPx, monitorHeightPx - barPx)),
+            TaskbarEdge.Left => (new Rect(0, 0, barPx, monitorHeightPx), new Rect(barPx, 0, monitorWidthPx - barPx, monitorHeightPx)),
+            TaskbarEdge.Right => (new Rect(monitorWidthPx - barPx, 0, barPx, monitorHeightPx), new Rect(0, 0, monitorWidthPx - barPx, monitorHeightPx)),
+            _ => (new Rect(0, monitorHeightPx - barPx, monitorWidthPx, barPx), new Rect(0, 0, monitorWidthPx, monitorHeightPx - barPx)),
+        };
+        var popup = new Size(312, 216);
+        var anchorPx = new Point(taskbarPx.Left + taskbarPx.Width / 2, taskbarPx.Top + taskbarPx.Height / 2);
+
+        var placement = TaskbarPositionHelper.CalculatePlacement(
+            popup, taskbarPx, edge, workAreaPx, PopupPositionPreference.Auto, anchorPx, scale);
+
+        var popupPx = new Rect(placement.Left * scale, placement.Top * scale, popup.Width * scale, popup.Height * scale);
+        switch (edge)
+        {
+            case TaskbarEdge.Top:
+                popupPx.Top.Should().BeApproximately(taskbarPx.Bottom, 0.01);
+                break;
+            case TaskbarEdge.Left:
+                popupPx.Left.Should().BeApproximately(taskbarPx.Right, 0.01);
+                break;
+            case TaskbarEdge.Right:
+                popupPx.Right.Should().BeApproximately(taskbarPx.Left, 0.01);
+                break;
+            default:
+                popupPx.Bottom.Should().BeApproximately(taskbarPx.Top, 0.01);
+                break;
+        }
+    }
+
     [Fact]
     public void Placement_At150PercentScale_ConvertsDevicePixelsToDips()
     {

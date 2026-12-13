@@ -16,6 +16,9 @@
          process where every ms before the popup paints is visible to the user. ZIP grows
          ~5-10 MB; acceptable for the launch-perf gain. -->
     <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- Per-monitor V2 DPI awareness; see the comment in the manifest for why it cannot be
+         set from code. LauncherManifestTests checks the executable that ships. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
