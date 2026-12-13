@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- The README animation and the settings screenshot are retaken for 0.5.1: the popup opening directly on the taskbar, and the settings with **Open groups instantly** instead of the removed animation option.
+- The README text and the architecture diagrams describe how a pinned tile is redrawn after a group changes.
+- Every release now updates the docs, diagrams, screenshots and README animation for what it changed; `docs/release-process.md` lists what to check.
+
 ## [0.5.1] - 2026-12-13
 
 The popup now sits directly on the taskbar at every display scaling, also after the scaling was changed while the background launcher was running. A pinned group's tile now shows its new icon as soon as the group changes, and pinning a group no longer leaves a blank tile. The popup also animates again, without delaying when it can be used.

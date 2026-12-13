@@ -9,15 +9,15 @@
 > **Status:** v0.5.1, in active use. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 <p align="center">
-  <img src="assets/screenshots/tbgroup.gif" alt="Clicking a pinned group tile opens the popup and launches an app" width="420">
+  <img src="assets/screenshots/tbgroup.gif" alt="Clicking a pinned group tile opens its popup directly on the taskbar; hovering highlights each app" width="420">
 </p>
 
 ## What it does
 
 - **Groups of apps behind one taskbar tile.** Drag `.exe` or `.lnk` files into a group; the group gets its own pinnable shortcut.
-- **Composite group icons.** Each group's icon is generated from the icons of the apps inside it — one centred, two side by side, three in an iOS-style arrangement, four or more as a 2×2 of the first four.
+- **Composite group icons.** Each group's icon is generated from the icons of the apps inside it — one centred, two side by side, three in an iOS-style arrangement, four or more as a 2×2 of the first four. A pinned tile shows the new icon as soon as the group changes.
 - **One-click pinning.** The Manager asks Windows to pin the group for you. Windows shows its own confirmation dialog; if your edition or policy blocks programmatic pinning, the Manager opens the shortcut folder so you can pin it by hand.
-- **A popup with no chrome.** Clicking a pinned group opens a fully transparent popup next to the taskbar — only the icons are visible. It closes when it loses focus or after you launch something.
+- **A popup with no chrome.** Clicking a pinned group opens a fully transparent popup directly on the taskbar — only the icons are visible. It is usable from its first frame; a short grow-in and the hover lift follow Windows' animation setting. It closes when it loses focus or after you launch something.
 - **Follows your Windows theme.** Light, dark, or system; the system option live-switches when Windows does.
 - **Multi-monitor and high-DPI aware.** The popup anchors to the monitor under the cursor and places correctly at 100–200 % display scaling.
 
@@ -107,7 +107,7 @@ Open with the **⚙** button. Changes apply when you click **Save**; closing the
 | Start TaskbarFolders Manager when Windows starts | on / off | off |
 
 <p align="center">
-  <img src="assets/screenshots/settings.png" alt="Settings dialog" width="466">
+  <img src="assets/screenshots/settings.png" alt="Settings dialog" width="462">
 </p>
 
 Both options that start something at sign-in use per-user `HKCU\…\CurrentVersion\Run` entries — no scheduled task, no service. The registry is read as the source of truth, so removing the Manager's entry by hand is respected. The background launcher's entry follows its setting.

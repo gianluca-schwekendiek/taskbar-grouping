@@ -121,6 +121,7 @@ kept so the rule stays arguable rather than ritual.
 - **Coverage is gated, not aspired to.** CI fails below 65 % line coverage and at exactly 0 %.
   Release uses `DebugType=embedded`; with `none` coverlet has nothing to instrument and every
   report is silently empty.
+- **Every release brings docs, diagrams and images up to date.** Before tagging, walk the guides, architecture, API reference, README text, the Mermaid diagrams and every file in `assets/screenshots/` (the README GIF included) against everything the release changed, and retake what looks different. 0.5.0 and 0.5.1 shipped with release notes admitting a stale settings screenshot and README animation.
 - **Release notes come from `CHANGELOG.md`.** `generate_release_notes` produces a bare compare
   link here, because releases are cut from direct pushes.
 - **Repo presentation is part of the product.** Description and topics on the repository,

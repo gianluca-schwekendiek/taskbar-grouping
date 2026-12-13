@@ -38,6 +38,7 @@ graph TB
     Manager -->|generates| Icons
     Manager -->|generates| Shortcuts
     Manager -->|anchors| StartMenu
+    Manager -->|SHUpdateImage after a change| Taskbar
     Launcher -->|reads| Groups
     Shortcuts --> Taskbar
     Activator --> Shared
@@ -219,6 +220,7 @@ graph LR
     C -->|arrange 1, 2, 3 or 4 up| D[Composite 256 px]
     D -->|encode PNG-in-ICO| E["icons/&lt;id&gt;.ico<br/>16 / 32 / 48 / 256"]
     E -->|SetIconLocation| F["shortcuts/&lt;id&gt;.lnk"]
+    E -->|SHUpdateImageW, same path| G[Pinned tile redraws]
 ```
 
 The icon is referenced by the shortcut. It is never written into an executable.
