@@ -59,9 +59,11 @@ The background launcher never runs with administrator rights, so a tile started 
 
 The log then says `opened without focus`. Windows did not let the popup become active, so it closes by itself after a few seconds unless the mouse pointer is over it. Please report this with the log, and say how you opened the group: with a mouse click, with Win+number, or right after signing in.
 
-## The popup looks blurry after changing the display scaling
+## The popup is far from the taskbar or blurry after changing the display scaling
 
-The background launcher keeps the scaling it started with. Turn **Open groups instantly** off and save, then turn it back on and save. Signing out and back in also works.
+Up to v0.5.0 the background launcher kept the scaling it started with, so after a change it opened the popup away from the taskbar and blurry. Update to a newer version. On v0.5.0, turn **Open groups instantly** off and save, then turn it back on and save; signing out and back in also works.
+
+If `launcher-*.log` contains `Launcher is not per-monitor DPI aware`, the launcher executable is missing its manifest. That happens only with a broken or modified build; reinstall.
 
 ## Setup says TaskbarFolders is still in use
 
@@ -103,7 +105,7 @@ No icon, no shortcut, and **Show shortcut…** opens nothing.
 
 ## The popup opens in the wrong place
 
-Placement is DPI-sensitive. On mixed-DPI or scaled setups it should still land next to the tile you clicked; if it does not, note the display scaling percentage, the monitor arrangement, and which monitor the taskbar is on, and include them in the report. Placement at scaling other than 100 % was corrected in v0.4.3 — if you are on an older build, upgrade first.
+Placement is DPI-sensitive. On mixed-DPI or scaled setups it should still touch the taskbar next to the tile you clicked; if it does not, first check the log for `Launcher is not per-monitor DPI aware` (see above). Otherwise note the display scaling percentage, the monitor arrangement, and which monitor the taskbar is on, and include them in the report. Placement at scaling other than 100 % was corrected in v0.4.3 — if you are on an older build, upgrade first.
 
 ## The popup closes immediately, or will not close
 

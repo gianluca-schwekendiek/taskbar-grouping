@@ -12,8 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The popup moves again, without making you wait.** It grows from 97 % out of the tile that was clicked in 120 ms and fades out in 100 ms when it closes. Unlike the fade-in removed in 0.5.0, it is fully opaque and clickable from its first frame. Hovering over a tile fades its highlight in and lifts the icon slightly; leaving fades it out more slowly. Pressing a tile pushes it in, and it springs back on release. While the popup fades out it ignores clicks, so a second click cannot start another app.
 - **Animations follow Windows' "Animation effects" setting.** With it off, the popup opens and closes instantly and the tiles do not move; the hover highlight switches on and off as before.
 
+### Fixed
+
+- **The popup no longer drifts away from the taskbar after a scaling change.** The background launcher kept the scaling that was active when it started. After a change, for example from 150 % to 100 %, it mixed the old scale with the taskbar's real position and opened the popup far above the taskbar (472 px on a 1440p display), and the popup could look blurry. The launcher now follows the current scaling of each monitor without a restart.
+
 ### Internal
 
+- The launcher declares per-monitor V2 DPI awareness in an `app.manifest`. Setting it from `App.OnStartup` had no effect, because WPF fixes the awareness before that, and the failed call went unnoticed since v0.2.0. It did little harm while every click started a fresh process, and became visible with the resident launcher in 0.5.0. `LauncherManifestTests` reads the manifest embedded in the executable that ships, and the launcher logs a warning if it ever runs without per-monitor awareness.
 - Only `RenderTransform` and `Opacity` are animated, so no animation causes a layout pass. The popup renders in software into a layered window, which redraws and copies every animated frame on the CPU; every duration therefore stays at or below 250 ms.
 - `PopupPlacement` gains `Origin`, the point on the edge facing the taskbar and level with the click that the popup grows out of.
 - The theme dictionary test no longer requires a theme to define a key the popup defines in its own resources.

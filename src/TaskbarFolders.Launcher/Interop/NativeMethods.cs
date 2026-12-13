@@ -95,12 +95,17 @@ internal static class NativeMethods
     [DllImport("user32.dll", ExactSpelling = true)]
     public static extern uint GetDpiForSystem();
 
-    // shcore — per-monitor DPI awareness
+    // DPI awareness is declared in app.manifest, never set from code: WPF fixes it before
+    // App.OnStartup, and SetProcessDpiAwarenessContext after that fails silently. These two
+    // only read it back so a process that is not per-monitor aware leaves a log line.
     [DllImport("user32.dll", ExactSpelling = true)]
-    public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+    public static extern IntPtr GetThreadDpiAwarenessContext();
 
-    // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = (HANDLE)-4
-    public static readonly IntPtr DpiAwarenessContextPerMonitorAwareV2 = new(-4);
+    [DllImport("user32.dll", ExactSpelling = true)]
+    public static extern int GetAwarenessFromDpiAwarenessContext(IntPtr value);
+
+    // DPI_AWARENESS_PER_MONITOR_AWARE — returned for both per-monitor V1 and V2 contexts.
+    public const int DPI_AWARENESS_PER_MONITOR_AWARE = 2;
 
     // DwmSetWindowAttribute backdrop control moved to TaskbarFolders.Core.Interop.WindowBackdrop
     // — both Manager and Launcher consume that single helper.

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <!--
+    No assemblyIdentity on purpose: it would carry a version that nothing reads and that
+    every release would have to bump. Windows does not need one in an application manifest.
+  -->
+
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <!--
+        Per-monitor V2 DPI awareness. It has to come from the manifest: WPF fixes the
+        process's awareness before App.OnStartup runs, so setting it from code there fails
+        without an error and leaves the process system aware.
+
+        A system-aware process keeps the DPI that was current when it started. The resident
+        launcher runs for days, so after the user changed display scaling the popup was
+        placed with the old scale: SHAppBarMessage reports the taskbar in physical pixels,
+        everything else was scaled, and the popup ended up far above the taskbar.
+        Per-monitor awareness makes every Win32 value device pixels of the current scale,
+        which is what TaskbarPositionHelper.CalculatePlacement expects.
+      -->
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+    </windowsSettings>
+  </application>
+
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <!-- Windows 10 and 11 -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+    </application>
+  </compatibility>
+</assembly>

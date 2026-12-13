@@ -186,24 +186,15 @@ public partial class App : Application
     /// </summary>
     private async Task RunPopupModeAsync(StartupEventArgs e, string? groupId, bool aumidAlreadyInherited)
     {
-        // Must precede the cursor capture: both have to use the same coordinate system.
-        try
-        {
-            Interop.NativeMethods.SetProcessDpiAwarenessContext(
-                Interop.NativeMethods.DpiAwarenessContextPerMonitorAwareV2);
-        }
-        catch (EntryPointNotFoundException)
-        {
-            // Pre-1703 Windows — leave DPI awareness at the manifest default.
-        }
-
         // Captured before any slow work, while the cursor is still on the clicked tile.
+        // Device pixels, because app.manifest makes the process per-monitor DPI aware.
         var anchor = GetClickPosition();
 
         var paths = new AppDataPathProvider();
         var settings = await new JsonAppSettingsStore(paths).LoadAsync().ConfigureAwait(true);
         _services = BuildServices(paths);
         var logger = _services.GetRequiredService<ILogger<App>>();
+        WarnIfNotPerMonitorDpiAware(logger);
 
         if (CommandLineParser.HasFlag(e.Args, CommandLineParser.ResidentArg))
         {
@@ -379,6 +370,23 @@ public partial class App : Application
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Environment variables could not be refreshed; started apps may see older values.");
+        }
+    }
+
+    /// <summary>
+    /// Logs a warning when the process is not per-monitor DPI aware. Placement then mixes
+    /// physical and scaled pixels and the popup lands away from the taskbar, which nothing
+    /// else would record.
+    /// </summary>
+    private static void WarnIfNotPerMonitorDpiAware(ILogger logger)
+    {
+        var awareness = Interop.NativeMethods.GetAwarenessFromDpiAwarenessContext(
+            Interop.NativeMethods.GetThreadDpiAwarenessContext());
+        if (awareness != Interop.NativeMethods.DPI_AWARENESS_PER_MONITOR_AWARE)
+        {
+            logger.LogWarning(
+                "Launcher is not per-monitor DPI aware (awareness {Awareness}); the popup may open away from the taskbar. Check the manifest embedded in the executable.",
+                awareness);
         }
     }
 

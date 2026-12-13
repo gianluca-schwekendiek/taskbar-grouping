@@ -209,7 +209,7 @@ Der erste Blick geht in die Protokolldateien unter `%APPDATA%\TaskbarFolders\log
 |---|---|
 | Klick auf die Kachel bewirkt nichts | Heutige `launcher-*.log` öffnen. Beendet sich das Programm mit Code 1, fehlt der Verknüpfung ihre Kennung — Gruppe im Manager erneut anheften. Code 3 bedeutet einen Fehler beim Start, die Ursache steht darunter. |
 | Gruppen öffnen sich langsam | In den Einstellungen **Open groups instantly** einschalten und speichern. Nur der erste Klick darf länger dauern, wenn der Hintergrundprozess noch nicht läuft. |
-| Das Fenster wirkt nach einer geänderten Anzeigeskalierung unscharf | **Open groups instantly** ausschalten und speichern, dann wieder einschalten und speichern. Ab- und wieder anmelden hilft auch. |
+| Das Fenster steht nach einer geänderten Anzeigeskalierung weit über der Taskleiste oder wirkt unscharf | Bis v0.5.0 behielt der Hintergrundprozess die alte Skalierung. Auf eine neuere Version aktualisieren. Unter v0.5.0 **Open groups instantly** ausschalten und speichern, dann wieder einschalten und speichern. |
 | Das Setup meldet, TaskbarFolders werde noch verwendet | Geöffnete Gruppen und Dialoge zum Anheften schließen, andere Benutzer abmelden und es erneut versuchen. Bis dahin ändert das Setup nichts. |
 | Anheften meldet, es sei nicht verfügbar | Ihre Windows-Edition oder Ihre Firmenrichtlinie verbietet es. Über **Show shortcut…** von Hand anheften. |
 | Anheften scheint zu klappen, es erscheint aber keine Kachel | Manager schließen und neu öffnen — er repariert dabei die Startmenü-Einträge — und erneut anheften. |
