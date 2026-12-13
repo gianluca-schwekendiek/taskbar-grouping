@@ -163,7 +163,7 @@ That only holds because the launcher is per-monitor V2 DPI aware, which its `app
 
 Do not pre-convert values before seeding the anchor, and do not feed DIP values into the Win32 parameters. A second conversion reintroduces the placement drift that made the popup land far from the tile at 125 % and 150 % scaling. See [ADR-003](adr/003-dpi-unit-contract.md).
 
-Placement itself: find the taskbar edge and rectangle, find the monitor under the cursor, centre the popup on the click position along the taskbar axis, offset it 8 DIP from the taskbar edge, then clamp it inside the work area.
+Placement itself: find the taskbar edge and rectangle, find the monitor under the cursor, centre the popup on the click position along the taskbar axis, place it flush against the taskbar edge, then clamp it inside the work area.
 
 ## Storage layout
 

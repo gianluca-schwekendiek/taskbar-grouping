@@ -141,7 +141,7 @@ Diesen Ordner erreichen Sie jederzeit über **Show shortcut…**.
 
 ## Eine Gruppe benutzen
 
-Klicken Sie auf die angeheftete Kachel. Neben der Taskleiste öffnet sich ein Fenster mit allen Programmen der Gruppe.
+Klicken Sie auf die angeheftete Kachel. Direkt an der Taskleiste öffnet sich ein Fenster mit allen Programmen der Gruppe.
 
 ![Das Aufklapp-Fenster: nur Symbole und Namen](../assets/screenshots/popup.png)
 

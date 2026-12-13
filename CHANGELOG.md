@@ -15,10 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The popup no longer drifts away from the taskbar after a scaling change.** The background launcher kept the scaling that was active when it started. After a change, for example from 150 % to 100 %, it mixed the old scale with the taskbar's real position and opened the popup far above the taskbar (472 px on a 1440p display), and the popup could look blurry. The launcher now follows the current scaling of each monitor without a restart.
+- **No gap between the popup and the taskbar.** The 8 DIP distance is gone; the only space left between the taskbar and the icons is the popup's own transparent padding, which scales with the icons.
 
 ### Internal
 
 - The launcher declares per-monitor V2 DPI awareness in an `app.manifest`. Setting it from `App.OnStartup` had no effect, because WPF fixes the awareness before that, and the failed call went unnoticed since v0.2.0. It did little harm while every click started a fresh process, and became visible with the resident launcher in 0.5.0. `LauncherManifestTests` reads the manifest embedded in the executable that ships, and the launcher logs a warning if it ever runs without per-monitor awareness.
+- `TaskbarPositionHelper.Margin` is now 0. `Popup_TouchesTheTaskbar_AtEveryScale` asserts in device pixels, at 100 % to 200 % and on all four edges, that the popup touches the taskbar.
 - Only `RenderTransform` and `Opacity` are animated, so no animation causes a layout pass. The popup renders in software into a layered window, which redraws and copies every animated frame on the CPU; every duration therefore stays at or below 250 ms.
 - `PopupPlacement` gains `Origin`, the point on the edge facing the taskbar and level with the click that the popup grows out of.
 - The theme dictionary test no longer requires a theme to define a key the popup defines in its own resources.

@@ -84,7 +84,7 @@ You can open that folder yourself at any time with **Show shortcut…**.
 
 ## Using a group
 
-Click the pinned tile. A popup opens next to the taskbar, anchored near the tile you clicked, showing every app in the group.
+Click the pinned tile. A popup opens directly against the taskbar, anchored near the tile you clicked, showing every app in the group.
 
 ![The popup, showing only icons and labels](../assets/screenshots/popup.png)
 
