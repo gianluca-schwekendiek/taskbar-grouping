@@ -191,6 +191,45 @@ public sealed class GroupSyncServiceTests : IDisposable
             Times.Once);
     }
 
+    /// <summary>
+    /// The pinned tile keeps its picture for the icon path and reloads it only on
+    /// SHUpdateImage for exactly that path, so it has to follow the rewrite.
+    /// </summary>
+    [Fact]
+    public async Task SyncAsync_TellsTheShellTheIconChanged_AfterRewritingIt()
+    {
+        _extractor.Setup(e => e.ExtractIcon(It.IsAny<string>(), It.IsAny<int>())).Returns(StubIcon());
+        var written = false;
+        _icoWriter.Setup(w => w.WriteAsync(It.IsAny<BitmapSource>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                  .Callback(() => written = true)
+                  .Returns(Task.CompletedTask);
+        var notifiedAfterWrite = false;
+        _shellChangeNotifier.Setup(n => n.NotifyImageChanged(It.IsAny<string>()))
+                            .Callback(() => notifiedAfterWrite = written);
+        var sut = CreateSut();
+        var config = new GroupConfig
+        {
+            Id = "g",
+            GroupName = "Tools",
+            Apps = { new AppEntry { Name = "a", Path = "a.exe" } },
+        };
+
+        await sut.SyncAsync(config);
+
+        _shellChangeNotifier.Verify(n => n.NotifyImageChanged(_paths.GetGroupIconFile("g")), Times.Once);
+        notifiedAfterWrite.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SyncAsync_DoesNotNotifyAnIconChange_WhenNothingWasWritten()
+    {
+        var sut = CreateSut();
+
+        await sut.SyncAsync(new GroupConfig { Id = "g", GroupName = "g" });
+
+        _shellChangeNotifier.Verify(n => n.NotifyImageChanged(It.IsAny<string>()), Times.Never);
+    }
+
     [Fact]
     public void EnsureStartMenuShortcut_NotifiesShellWhenAnchorWritten()
     {

@@ -214,6 +214,10 @@ public sealed partial class GroupEditorViewModel : ObservableObject, IDisposable
         switch (result)
         {
             case PinResult.Success:
+                // Pinning a group that is already pinned leaves its tile blank: the taskbar
+                // drops its picture for the icon path. Syncing writes the icon under a new
+                // path and points the pinned shortcut at it.
+                await _syncService.SyncAsync(_boundItem.Config).ConfigureAwait(true);
                 _userConfirmation.Notify(
                     "Pinned",
                     $"\"{_boundItem.Config.GroupName}\" is now on your taskbar.");

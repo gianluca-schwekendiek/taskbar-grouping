@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using TaskbarFolders.Core.Shortcuts;
 
 namespace TaskbarFolders.Manager.Services;
 
@@ -21,21 +22,31 @@ public sealed class LauncherProcessPinService : IPinToTaskbarService
     /// </summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// How long Explorer gets to create the new tile before it is told to load its picture
+    /// again. Told sooner, it has nothing to refresh yet and the tile stays blank.
+    /// </summary>
+    public static readonly TimeSpan TileSettleDelay = TimeSpan.FromMilliseconds(500);
+
     private readonly ILauncherPathResolver _resolver;
     private readonly IProcessRunner _runner;
+    private readonly IShellChangeNotifier _shellChangeNotifier;
     private readonly ILogger<LauncherProcessPinService>? _logger;
 
     /// <summary>Initializes a new instance.</summary>
     public LauncherProcessPinService(
         ILauncherPathResolver resolver,
         IProcessRunner runner,
+        IShellChangeNotifier shellChangeNotifier,
         ILogger<LauncherProcessPinService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(runner);
+        ArgumentNullException.ThrowIfNull(shellChangeNotifier);
 
         _resolver = resolver;
         _runner = runner;
+        _shellChangeNotifier = shellChangeNotifier;
         _logger = logger;
     }
 
@@ -70,6 +81,12 @@ public sealed class LauncherProcessPinService : IPinToTaskbarService
         {
             var exitCode = await _runner.RunAndWaitAsync(psi, DefaultTimeout, cancellationToken).ConfigureAwait(false);
             _logger?.LogInformation("Pin-mode launcher exit code {ExitCode} for group {GroupId}.", exitCode, groupId);
+
+            if (exitCode == 0)
+            {
+                await RefreshPinnedTileAsync(launcher, cancellationToken).ConfigureAwait(false);
+            }
+
             return exitCode switch
             {
                 0 => PinResult.Success,
@@ -88,6 +105,26 @@ public sealed class LauncherProcessPinService : IPinToTaskbarService
         {
             _logger?.LogError(ex, "Pin-mode launcher failed for group {GroupId}.", groupId);
             return PinResult.Error;
+        }
+    }
+
+    /// <summary>
+    /// A tile pinned through <c>RequestPinCurrentAppAsync</c> takes its first picture from
+    /// the executable of the process that pinned it, which has no icon of its own, so the
+    /// tile shows a blank page. Telling the Shell that the launcher executables changed makes
+    /// it load the tile again, from the group's icon. Measured by hand on Windows 11.
+    /// </summary>
+    private async Task RefreshPinnedTileAsync(string pinningLauncher, CancellationToken cancellationToken)
+    {
+        await Task.Delay(TileSettleDelay, cancellationToken).ConfigureAwait(false);
+
+        _shellChangeNotifier.NotifyImageChanged(pinningLauncher);
+
+        // The shortcut's own target, which is the activator in the shipped layout.
+        var activator = _resolver.TryResolve();
+        if (activator is not null && !string.Equals(activator, pinningLauncher, StringComparison.OrdinalIgnoreCase))
+        {
+            _shellChangeNotifier.NotifyImageChanged(activator);
         }
     }
 }

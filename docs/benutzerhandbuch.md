@@ -155,7 +155,7 @@ Das Fenster hat keine Tastaturbedienung: `Esc` schließt es nicht, und beim Öff
 
 ## Gruppen ändern und löschen
 
-Wählen Sie eine Gruppe aus, um Programme hinzuzufügen oder zu entfernen. Jede Änderung wird sofort gespeichert, Symbol und Verknüpfung werden neu erzeugt.
+Wählen Sie eine Gruppe aus, um Programme hinzuzufügen oder zu entfernen. Jede Änderung wird sofort gespeichert, Symbol und Verknüpfung werden neu erzeugt. Eine angeheftete Kachel zeigt das neue Symbol sofort.
 
 **Löschen:** Rechtsklick auf die Gruppe in der Liste links → **Delete group** → bestätigen. Damit verschwinden Konfiguration, Symbol und Verknüpfung.
 

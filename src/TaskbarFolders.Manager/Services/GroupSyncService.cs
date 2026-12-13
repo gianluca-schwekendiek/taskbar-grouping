@@ -114,6 +114,10 @@ public sealed class GroupSyncService : IGroupSyncService
         // RequestPinCurrentAppAsync can persist the pin. The pin API silently fails to
         // anchor a pinned tile when no Start Menu entry with the matching AUMID exists.
         WriteStartMenuShortcut(config, launcher, iconPath);
+
+        // The icon was rewritten under the same path. The taskbar keeps a pinned tile's
+        // picture for that path and only reloads it when told so for exactly this path.
+        _shellChangeNotifier.NotifyImageChanged(iconPath);
     }
 
     /// <inheritdoc/>

@@ -9,18 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.1] - 2026-12-13
 
-The popup now sits directly on the taskbar at every display scaling, also after the scaling was changed while the background launcher was running. It also animates again, without delaying when it can be used.
+The popup now sits directly on the taskbar at every display scaling, also after the scaling was changed while the background launcher was running. A pinned group's tile now shows its new icon as soon as the group changes, and pinning a group no longer leaves a blank tile. The popup also animates again, without delaying when it can be used.
 
-Tested by hand on one machine, with the activator and the launcher built from this state and arranged as in the installation:
+Tested by hand on one machine, with the activator, launcher and Manager built from this state and arranged as in the installation:
 
 - the popup touches the taskbar at 100 % and at 150 % (gap 0 px)
 - one background launcher kept running while the scaling went from 150 % to 100 % and back; the popup stayed on the taskbar and sharp
 - the installed 0.5.0 opened the popup 472 px above the taskbar in the same situation
+- removing an app from a pinned group and adding it back: the tile changed within about a second both times; with 0.5.0 it kept the old picture
+- pinning an already pinned group through the Manager: the tile kept its icon; with 0.5.0 it turned into a blank page
+- pin mode, which now also runs per-monitor DPI aware
 
 Not tested yet:
 
 - the 0.5.1 installer and the portable ZIP
-- pin mode, which now also runs per-monitor DPI aware
+- pinning a group that was not pinned before
 - two monitors with different scaling at the same time
 - the animations with an installed build
 - the open points from 0.5.0: the first click after signing in, the target of a newly pinned shortcut, uninstalling, and other user accounts
@@ -36,10 +39,14 @@ The settings screenshot still shows the removed animation setting. The README an
 
 - **The popup no longer drifts away from the taskbar after a scaling change.** The background launcher kept the scaling that was active when it started. After a change, for example from 150 % to 100 %, it mixed the old scale with the taskbar's real position and opened the popup far above the taskbar (472 px on a 1440p display), and the popup could look blurry. The launcher now follows the current scaling of each monitor without a restart.
 - **No gap between the popup and the taskbar.** The 8 DIP distance is gone; the only space left between the taskbar and the icons is the popup's own transparent padding, which scales with the icons.
+- **A pinned tile shows the group's new icon at once.** After adding or removing an app, the taskbar tile kept the old picture until Explorer restarted. The taskbar keeps a tile's picture for the icon path it loaded it from and never looks at the file again on its own; the Manager now tells it, with `SHUpdateImage`, to reload exactly that path.
+- **Pinning a group no longer leaves a blank tile.** A tile pinned through the Windows pin dialog first takes its picture from the launcher program, which has no icon of its own. Half a second after a successful pin, the Manager now has the Shell reload the launcher's image, and the tile shows the group's icon.
 
 ### Internal
 
 - The launcher declares per-monitor V2 DPI awareness in an `app.manifest`. Setting it from `App.OnStartup` had no effect, because WPF fixes the awareness before that, and the failed call went unnoticed since v0.2.0. It did little harm while every click started a fresh process, and became visible with the resident launcher in 0.5.0. `LauncherManifestTests` reads the manifest embedded in the executable that ships, and the launcher logs a warning if it ever runs without per-monitor awareness.
+- `IShellChangeNotifier.NotifyImageChanged` calls `SHUpdateImageW`, which carries the file path. `SHCNE_UPDATEIMAGE` with an image index does not work for this: every process keeps its own system image list, so an index from the Manager means nothing to Explorer. `SHCNE_UPDATEITEM`, `SHCNE_ASSOCCHANGED`, `ie4uinit -show` and giving each icon a new file name were all tried first and did not redraw the tile.
+- `GroupSyncService.SyncAsync` notifies the rewritten icon; `LauncherProcessPinService` waits 500 ms after a successful pin and notifies the host and activator executables; the group editor syncs once more after a successful pin.
 - `TaskbarPositionHelper.Margin` is now 0. `Popup_TouchesTheTaskbar_AtEveryScale` asserts in device pixels, at 100 % to 200 % and on all four edges, that the popup touches the taskbar.
 - Only `RenderTransform` and `Opacity` are animated, so no animation causes a layout pass. The popup renders in software into a layered window, which redraws and copies every animated frame on the CPU; every duration therefore stays at or below 250 ms.
 - `PopupPlacement` gains `Origin`, the point on the edge facing the taskbar and level with the click that the popup grows out of.

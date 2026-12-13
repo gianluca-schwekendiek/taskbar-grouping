@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
+using TaskbarFolders.Core.Shortcuts;
 using TaskbarFolders.Manager.Services;
 using Xunit;
 
@@ -14,13 +15,44 @@ public class LauncherProcessPinServiceTests
     private static (LauncherProcessPinService sut, Mock<ILauncherPathResolver> resolver, Mock<IProcessRunner> runner)
         CreateSut(string? launcherPath = @"C:\fake\Launcher.exe")
     {
+        var (sut, resolver, runner, _) = CreateSutWithNotifier(launcherPath);
+        return (sut, resolver, runner);
+    }
+
+    private static (LauncherProcessPinService sut, Mock<ILauncherPathResolver> resolver, Mock<IProcessRunner> runner, Mock<IShellChangeNotifier> notifier)
+        CreateSutWithNotifier(string? launcherPath = @"C:\fake\Launcher.exe")
+    {
         var resolver = new Mock<ILauncherPathResolver>();
         resolver.Setup(r => r.TryResolve()).Returns(launcherPath);
 
         var runner = new Mock<IProcessRunner>();
+        var notifier = new Mock<IShellChangeNotifier>();
 
-        var sut = new LauncherProcessPinService(resolver.Object, runner.Object);
-        return (sut, resolver, runner);
+        var sut = new LauncherProcessPinService(resolver.Object, runner.Object, notifier.Object);
+        return (sut, resolver, runner, notifier);
+    }
+
+    /// <summary>
+    /// A freshly pinned tile shows the pinning executable's missing icon, a blank page, until
+    /// the Shell is told that the launcher executables changed. Only after a real pin.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    [InlineData(2, 0)]
+    [InlineData(3, 0)]
+    [InlineData(5, 0)]
+    public async Task PinAsync_RefreshesTheLauncherImages_OnlyAfterASuccessfulPin(int exitCode, int expected)
+    {
+        var (sut, resolver, runner, notifier) = CreateSutWithNotifier(@"C:\app\Launcher\TaskbarFolders.Launcher.exe");
+        resolver.Setup(r => r.TryResolveHost()).Returns(@"C:\app\Launcher\Host\TaskbarFolders.Launcher.exe");
+        runner.Setup(r => r.RunAndWaitAsync(It.IsAny<ProcessStartInfo>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+              .ReturnsAsync(exitCode);
+
+        await sut.PinAsync("g");
+
+        notifier.Verify(n => n.NotifyImageChanged(@"C:\app\Launcher\Host\TaskbarFolders.Launcher.exe"), Times.Exactly(expected));
+        notifier.Verify(n => n.NotifyImageChanged(@"C:\app\Launcher\TaskbarFolders.Launcher.exe"), Times.Exactly(expected));
     }
 
     [Fact]

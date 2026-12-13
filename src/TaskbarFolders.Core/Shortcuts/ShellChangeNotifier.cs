@@ -9,7 +9,8 @@ namespace TaskbarFolders.Core.Shortcuts;
 /// <summary>
 /// Default <see cref="IShellChangeNotifier"/>. Marshals the path to an unmanaged
 /// wide-string buffer and invokes <see cref="NativeMethods.SHChangeNotify"/> with
-/// <c>SHCNE_CREATE</c> + <c>SHCNF_PATHW | SHCNF_FLUSH</c>.
+/// <c>SHCNE_CREATE</c> + <c>SHCNF_PATHW | SHCNF_FLUSH</c>, and invokes
+/// <see cref="NativeMethods.SHUpdateImage"/> for a rewritten icon.
 /// </summary>
 /// <remarks>
 /// <c>SHCNF_FLUSH</c> blocks until pending Shell notifications are delivered. The cost is
@@ -25,6 +26,24 @@ public sealed class ShellChangeNotifier : IShellChangeNotifier
     public ShellChangeNotifier(ILogger<ShellChangeNotifier>? logger = null)
     {
         _logger = logger;
+    }
+
+    /// <inheritdoc/>
+    public void NotifyImageChanged(string iconPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(iconPath);
+
+        try
+        {
+            // The index is only this process's slot; the path is what the other processes use.
+            var imageIndex = NativeMethods.Shell_GetCachedImageIndex(iconPath, 0, 0);
+            NativeMethods.SHUpdateImage(iconPath, 0, 0, imageIndex);
+        }
+        catch (Exception ex)
+        {
+            // The icon is on disk already; a stale tile is cosmetic and must not fail a save.
+            _logger?.LogWarning(ex, "SHUpdateImage({Path}) threw.", iconPath);
+        }
     }
 
     /// <inheritdoc/>
